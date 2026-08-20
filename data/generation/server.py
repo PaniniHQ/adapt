@@ -44,7 +44,7 @@ LANGUAGES = [
     {"code": "bn", "label": "Bengali • বাংলা", "enabled": False},
     {"code": "mr", "label": "Marathi • मराठी", "enabled": False},
     {"code": "te", "label": "Telugu • తెలుగు", "enabled": False},
-    {"code": "ta", "label": "Tamil • தமிழ்", "enabled": False},
+    {"code": "ta", "label": "Tamil • தமிழ்", "enabled": True},
     {"code": "gu", "label": "Gujarati • ગુજરાતી", "enabled": False},
     {"code": "kn", "label": "Kannada • ಕన్నడ", "enabled": False},
     {"code": "ml", "label": "Malayalam • മലയാളം", "enabled": False},
