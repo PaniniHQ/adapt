@@ -7,5 +7,17 @@ requires-python = ">=3.13"
 dependencies = [
     "faster-whisper>=1.2.1",
     "jiwer>=4.0.0",
-    "moonshine-voice>=0.1.3",
+    "moonshine-voice[lora]>=0.1.3",
+    "torch>=2.7",
 ]
+
+# The default torch wheel on PyPI is built against CUDA 13, which needs a
+# newer driver than this machine has (max CUDA 12.8). Pin to a cu128 build
+# instead so `torch.cuda.is_available()` actually works for LoRA training.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu126" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu126"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true

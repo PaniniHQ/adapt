@@ -14,6 +14,27 @@ explores such personalizations using Moonshine models.
    record audios in Indian English, Hindi, and Tamil.
 2. After data generation, you can run the ~evaluate_asr.py~ script on the dataset
    (the jsonl file) to get a report of baseline moonshine model performance.
+3. The ~moonshine-voice[lora]~ extra is installed for personalization: it trains
+   a decoder-only LoRA adapter on a Moonshine Streaming checkpoint directly
+   from a ~metadata.jsonl~ manifest (same ~{audio, text}~ format we already
+   use), auto-mixing in a general-domain replay corpus to avoid forgetting.
+   ~torch~ is pinned to a =cu126= build (see =pyproject.toml=) since the
+   default PyPI wheel targets CUDA 13 and this machine's GPU (GTX 1060,
+   Pascal/sm_61) is otherwise dropped from PyTorch's newer prebuilt wheels;
+   =cu126= still carries forward-compatible PTX for it. Once there's enough
+   personalization audio recorded (plan: record a *new* ~1h manifest, keep the
+   =en-in= set above untouched as a held-out ~--eval-manifest~ for a clean
+   before/after WER comparison), train with e.g.:
+   #+begin_src shell
+   uv run python -m moonshine_voice.lora \
+     --train-manifest path/to/new_manifest.jsonl \
+     --eval-manifest "data/generation/recordings/Abhinav Tushar/adapt/en-in/metadata.jsonl" \
+     --model moonshine-ai/moonshine-streaming-medium \
+     --output-dir lora_runs/lepisma-en-in \
+     --eval
+   #+end_src
+   Then ~--export~ the result to ~.ort~ graphs so ~evaluate_asr.py~ can score it
+   like any other moonshine model.
 
 Here is the current performance of moonshine (all sizes, model language =en=)
 on voice data of @lepisma for around 5 mins of Indian English. =Size= is
