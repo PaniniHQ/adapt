@@ -1,0 +1,9 @@
+#+TITLE: adapt
+
+Experiments with user adapted ASR, focusing on on-device use cases.
+
+On-device ASR models have become great but there is still WER gap specially if
+considering non-English languages. Since many mobile-on-device use cases are for
+use by just one person, we could bring the WER of such languages to an
+acceptable range by doing some tuning on that person's voice. This repository
+explores such personalizations using Moonshine models.
