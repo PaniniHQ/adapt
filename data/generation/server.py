@@ -1,0 +1,409 @@
+#!/usr/bin/env python3
+"""
+Local recording studio for collecting personal voice data for ASR fine-tuning.
+
+Pure standard-library HTTP server (no pip installs needed) that serves the
+static frontend and a small JSON API for managing users/projects, handing
+out text prompts, and saving recorded audio clips to disk as 16kHz mono WAV.
+
+Run:
+    python3 server.py [--port 8420]
+
+Then open http://localhost:8420 in a browser (Chrome/Firefox recommended
+for MediaRecorder + microphone support).
+
+See README.md for the on-disk data format.
+"""
+import argparse
+import json
+import mimetypes
+import re
+import shutil
+import subprocess
+import sys
+import threading
+import time
+import urllib.parse
+import wave
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+ROOT = Path(__file__).parent.resolve()
+STATIC_DIR = ROOT / "static"
+PROMPTS_DIR = ROOT / "prompts"
+RECORDINGS_DIR = ROOT / "recordings"
+RECORDINGS_DIR.mkdir(exist_ok=True)
+
+WRITE_LOCK = threading.Lock()
+
+NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 _-]{0,49}$")
+
+LANGUAGES = [
+    {"code": "en-in", "label": "English (India)", "enabled": True},
+    {"code": "hi", "label": "Hindi • हिन्दी", "enabled": True},
+    {"code": "bn", "label": "Bengali • বাংলা", "enabled": False},
+    {"code": "mr", "label": "Marathi • मराठी", "enabled": False},
+    {"code": "te", "label": "Telugu • తెలుగు", "enabled": False},
+    {"code": "ta", "label": "Tamil • தமிழ்", "enabled": False},
+    {"code": "gu", "label": "Gujarati • ગુજરાતી", "enabled": False},
+    {"code": "kn", "label": "Kannada • ಕన్నడ", "enabled": False},
+    {"code": "ml", "label": "Malayalam • മലയാളം", "enabled": False},
+    {"code": "pa", "label": "Punjabi • ਪੰਜਾਬੀ", "enabled": False},
+    {"code": "or", "label": "Odia • ଓଡ଼ିଆ", "enabled": False},
+    {"code": "as", "label": "Assamese • অসমীয়া", "enabled": False},
+    {"code": "ur", "label": "Urdu • اردو", "enabled": False},
+]
+LANG_BY_CODE = {l["code"]: l for l in LANGUAGES}
+
+_prompt_cache = {}
+
+
+def load_prompts(lang):
+    if lang not in _prompt_cache:
+        path = PROMPTS_DIR / f"{lang}.json"
+        if path.exists():
+            _prompt_cache[lang] = json.loads(path.read_text(encoding="utf-8"))
+        else:
+            _prompt_cache[lang] = []
+    return _prompt_cache[lang]
+
+
+def safe_name(name):
+    name = (name or "").strip()
+    if not NAME_RE.match(name):
+        return None
+    return name
+
+
+def user_dir(user):
+    return RECORDINGS_DIR / user
+
+
+def project_dir(user, project):
+    return user_dir(user) / project
+
+
+def lang_dir(user, project, lang):
+    return project_dir(user, project) / lang
+
+
+def index_path(d):
+    return d / ".index.json"
+
+
+def load_index(d):
+    p = index_path(d)
+    if p.exists():
+        return json.loads(p.read_text(encoding="utf-8"))
+    return {"clips": [], "used_prompt_ids": []}
+
+
+def save_index(d, idx):
+    index_path(d).write_text(json.dumps(idx, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def list_dirs(p):
+    if not p.exists():
+        return []
+    return sorted(
+        [c.name for c in p.iterdir() if c.is_dir()],
+        key=str.lower,
+    )
+
+
+def wav_duration_seconds(path):
+    try:
+        with wave.open(str(path), "rb") as w:
+            frames = w.getnframes()
+            rate = w.getframerate()
+            return frames / float(rate) if rate else 0.0
+    except Exception:
+        return 0.0
+
+
+def aggregate_stats():
+    """Walk recordings/ and sum durations from each folder's .index.json."""
+    total_seconds = 0.0
+    total_clips = 0
+    by_user = {}
+    by_lang = {}
+
+    for user in list_dirs(RECORDINGS_DIR):
+        u_seconds = 0.0
+        for project in list_dirs(user_dir(user)):
+            for lang_code in list_dirs(project_dir(user, project)):
+                d = lang_dir(user, project, lang_code)
+                idx = load_index(d)
+                secs = sum(c.get("duration_sec", 0.0) for c in idx["clips"])
+                n = len(idx["clips"])
+                total_seconds += secs
+                total_clips += n
+                u_seconds += secs
+                by_lang[lang_code] = by_lang.get(lang_code, 0.0) + secs
+        by_user[user] = u_seconds
+
+    return {
+        "total_minutes": round(total_seconds / 60.0, 2),
+        "total_clips": total_clips,
+        "by_user_minutes": {k: round(v / 60.0, 2) for k, v in by_user.items()},
+        "by_lang_minutes": {k: round(v / 60.0, 2) for k, v in by_lang.items()},
+    }
+
+
+def scope_stats(user, project):
+    d_project = project_dir(user, project)
+    total_seconds = 0.0
+    total_clips = 0
+    by_lang = {}
+    for lang_code in list_dirs(d_project):
+        d = lang_dir(user, project, lang_code)
+        idx = load_index(d)
+        secs = sum(c.get("duration_sec", 0.0) for c in idx["clips"])
+        n = len(idx["clips"])
+        total_seconds += secs
+        total_clips += n
+        by_lang[lang_code] = round(secs / 60.0, 2)
+    return {
+        "project_minutes": round(total_seconds / 60.0, 2),
+        "project_clips": total_clips,
+        "by_lang_minutes": by_lang,
+    }
+
+
+def pick_prompt(user, project, lang, mode):
+    if mode == "custom":
+        return None
+    prompts = load_prompts(lang)
+    if not prompts:
+        return None
+    d = lang_dir(user, project, lang)
+    d.mkdir(parents=True, exist_ok=True)
+    idx = load_index(d)
+    used = set(idx.get("used_prompt_ids", []))
+    remaining = [p for p in prompts if p["id"] not in used]
+    if not remaining:
+        # exhausted the bank -- start a fresh lap so recording can continue
+        used = set()
+        remaining = prompts
+        idx["used_prompt_ids"] = []
+        save_index(d, idx)
+    return remaining[0]
+
+
+def ffmpeg_to_wav(src_path, dst_path):
+    """Transcode whatever the browser recorded (webm/opus) to 16kHz mono PCM WAV."""
+    cmd = [
+        "ffmpeg", "-y", "-loglevel", "error",
+        "-i", str(src_path),
+        "-ac", "1", "-ar", "16000", "-sample_fmt", "s16",
+        str(dst_path),
+    ]
+    subprocess.run(cmd, check=True)
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "VoiceStudio/1.0"
+
+    def log_message(self, fmt, *args):
+        sys.stderr.write("%s - %s\n" % (self.address_string(), fmt % args))
+
+    # -- helpers --------------------------------------------------------
+    def send_json(self, obj, status=200):
+        body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def send_error_json(self, status, message):
+        self.send_json({"error": message}, status=status)
+
+    def read_body(self):
+        length = int(self.headers.get("Content-Length", 0))
+        return self.rfile.read(length) if length else b""
+
+    def read_json(self):
+        try:
+            return json.loads(self.read_body().decode("utf-8") or "{}")
+        except Exception:
+            return {}
+
+    # -- routing ----------------------------------------------------------
+    def do_GET(self):
+        parsed = urllib.parse.urlparse(self.path)
+        path = parsed.path
+        qs = urllib.parse.parse_qs(parsed.query)
+
+        if path == "/" or path == "/index.html":
+            return self.serve_static("index.html")
+        if path.startswith("/static/"):
+            return self.serve_static(path[len("/static/"):])
+
+        if path == "/api/config":
+            return self.send_json({"languages": LANGUAGES})
+
+        if path == "/api/users":
+            return self.send_json({"users": list_dirs(RECORDINGS_DIR)})
+
+        if path == "/api/projects":
+            user = safe_name(qs.get("user", [""])[0])
+            if not user:
+                return self.send_error_json(400, "invalid user")
+            return self.send_json({"projects": list_dirs(user_dir(user))})
+
+        if path == "/api/prompt":
+            user = safe_name(qs.get("user", [""])[0])
+            project = safe_name(qs.get("project", [""])[0])
+            lang = qs.get("lang", [""])[0]
+            mode = qs.get("mode", ["prompted"])[0]
+            if not user or not project or lang not in LANG_BY_CODE:
+                return self.send_error_json(400, "invalid user/project/lang")
+            prompt = pick_prompt(user, project, lang, mode)
+            return self.send_json({"prompt": prompt})
+
+        if path == "/api/stats":
+            user = qs.get("user", [None])[0]
+            project = qs.get("project", [None])[0]
+            result = {"global": aggregate_stats()}
+            if user and project:
+                u = safe_name(user)
+                p = safe_name(project)
+                if u and p:
+                    result["scope"] = scope_stats(u, p)
+            return self.send_json(result)
+
+        return self.send_error_json(404, "not found")
+
+    def do_POST(self):
+        parsed = urllib.parse.urlparse(self.path)
+        path = parsed.path
+        qs = urllib.parse.parse_qs(parsed.query)
+
+        if path == "/api/users":
+            data = self.read_json()
+            name = safe_name(data.get("name", ""))
+            if not name:
+                return self.send_error_json(400, "invalid name (letters/numbers/spaces/-/_, max 50 chars)")
+            user_dir(name).mkdir(parents=True, exist_ok=True)
+            return self.send_json({"users": list_dirs(RECORDINGS_DIR)})
+
+        if path == "/api/projects":
+            data = self.read_json()
+            user = safe_name(data.get("user", ""))
+            project = safe_name(data.get("project", ""))
+            if not user or not project:
+                return self.send_error_json(400, "invalid user/project name")
+            project_dir(user, project).mkdir(parents=True, exist_ok=True)
+            return self.send_json({"projects": list_dirs(user_dir(user))})
+
+        if path == "/api/recording":
+            return self.handle_recording(qs)
+
+        return self.send_error_json(404, "not found")
+
+    # -- recording upload --------------------------------------------------
+    def handle_recording(self, qs):
+        user = safe_name(qs.get("user", [""])[0])
+        project = safe_name(qs.get("project", [""])[0])
+        lang = qs.get("lang", [""])[0]
+        mode = qs.get("mode", ["prompted"])[0]
+        prompt_id = qs.get("promptId", [""])[0] or None
+        prompt_text = qs.get("promptText", [""])[0]
+        category = qs.get("category", [""])[0] or None
+
+        if not user or not project or lang not in LANG_BY_CODE or not prompt_text.strip():
+            return self.send_error_json(400, "missing/invalid user, project, lang, or text")
+
+        audio_bytes = self.read_body()
+        if not audio_bytes:
+            return self.send_error_json(400, "empty audio body")
+
+        d = lang_dir(user, project, lang)
+        clips_dir = d / "clips"
+        clips_dir.mkdir(parents=True, exist_ok=True)
+
+        with WRITE_LOCK:
+            idx = load_index(d)
+            n = len(idx["clips"]) + 1
+            wav_name = f"{n:04d}.wav"
+            wav_path = clips_dir / wav_name
+
+            tmp_path = clips_dir / f"_tmp_{n:04d}.upload"
+            tmp_path.write_bytes(audio_bytes)
+            try:
+                ffmpeg_to_wav(tmp_path, wav_path)
+            except (subprocess.CalledProcessError, FileNotFoundError) as e:
+                tmp_path.unlink(missing_ok=True)
+                return self.send_error_json(500, f"ffmpeg transcode failed: {e}")
+            tmp_path.unlink(missing_ok=True)
+
+            duration_sec = wav_duration_seconds(wav_path)
+            rel_audio = f"clips/{wav_name}"
+
+            # 1) clean training manifest: exactly {"audio", "text"} per line
+            manifest_path = d / "metadata.jsonl"
+            with manifest_path.open("a", encoding="utf-8") as f:
+                f.write(json.dumps({"audio": rel_audio, "text": prompt_text}, ensure_ascii=False) + "\n")
+
+            # 2) internal bookkeeping index (durations, prompt tracking, timestamps)
+            idx["clips"].append({
+                "audio": rel_audio,
+                "text": prompt_text,
+                "duration_sec": round(duration_sec, 3),
+                "prompt_id": prompt_id,
+                "category": category,
+                "mode": mode,
+                "recorded_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+            })
+            if prompt_id:
+                used = set(idx.get("used_prompt_ids", []))
+                used.add(prompt_id)
+                idx["used_prompt_ids"] = sorted(used)
+            save_index(d, idx)
+
+        next_prompt = pick_prompt(user, project, lang, mode)
+        return self.send_json({
+            "ok": True,
+            "audio": rel_audio,
+            "duration_sec": round(duration_sec, 3),
+            "next_prompt": next_prompt,
+            "stats": {"global": aggregate_stats(), "scope": scope_stats(user, project)},
+        })
+
+    # -- static files -------------------------------------------------------
+    def serve_static(self, rel_path):
+        rel_path = urllib.parse.unquote(rel_path)
+        full = (STATIC_DIR / rel_path).resolve()
+        if STATIC_DIR not in full.parents and full != STATIC_DIR:
+            return self.send_error_json(403, "forbidden")
+        if not full.exists() or not full.is_file():
+            return self.send_error_json(404, "not found")
+        ctype, _ = mimetypes.guess_type(str(full))
+        data = full.read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", ctype or "application/octet-stream")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--port", type=int, default=8420)
+    ap.add_argument("--host", default="127.0.0.1")
+    args = ap.parse_args()
+
+    if not shutil.which("ffmpeg"):
+        print("WARNING: ffmpeg not found on PATH -- recordings cannot be transcoded to WAV.", file=sys.stderr)
+
+    httpd = ThreadingHTTPServer((args.host, args.port), Handler)
+    print(f"Voice studio running at http://{args.host}:{args.port}")
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        pass
+
+
+if __name__ == "__main__":
+    main()
