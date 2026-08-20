@@ -338,7 +338,7 @@ async function renderStudio() {
       if (!l.enabled) state.mode = "custom";
       state.currentPrompt = null;
       clearReview();
-      renderStudioBody(card, sc);
+      render(); // full re-render so the chip highlight itself updates too
     };
     langWrap.appendChild(chip);
   });
@@ -367,7 +367,7 @@ async function renderStudio() {
       state.mode = m.id;
       state.currentPrompt = null;
       clearReview();
-      renderStudioBody(card, sc);
+      render(); // full re-render so the chip highlight itself updates too
     };
     modeWrap.appendChild(chip);
   });
@@ -507,12 +507,22 @@ function clearReview() {
   if (holder) holder.innerHTML = "";
 }
 
+const MAX_RECORD_MS = 60000; // safety cap so a stuck stop button can't record forever
+let recordingBusy = false; // true while starting up (getUserMedia in flight) or actively recording
+
 async function toggleRecording() {
   const btn = document.getElementById("record-btn");
+
   if (mediaRecorder && mediaRecorder.state === "recording") {
-    mediaRecorder.stop();
+    try {
+      mediaRecorder.stop();
+    } catch (e) {
+      // already stopping/stopped -- nothing to do
+    }
     return;
   }
+
+  if (recordingBusy) return; // a start is already in flight -- ignore the extra tap
 
   const text = currentPromptText();
   if (!text) {
@@ -520,11 +530,15 @@ async function toggleRecording() {
     return;
   }
 
+  recordingBusy = true;
+  btn.disabled = true;
   let stream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: true });
   } catch (e) {
     toast("Microphone access denied or unavailable", true);
+    recordingBusy = false;
+    btn.disabled = false;
     return;
   }
 
@@ -537,6 +551,9 @@ async function toggleRecording() {
   mediaRecorder.onstop = () => {
     stream.getTracks().forEach((t) => t.stop());
     clearInterval(recordTimerInterval);
+    clearTimeout(maxDurationTimeout);
+    recordingBusy = false;
+    btn.disabled = false;
     const durationMs = Date.now() - recordStartTime;
     const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || "audio/webm" });
     lastBlob = blob;
@@ -548,12 +565,20 @@ async function toggleRecording() {
 
   mediaRecorder.start();
   recordStartTime = Date.now();
+  recordingBusy = true;
+  btn.disabled = false;
   btn.classList.add("recording");
   document.getElementById("record-hint").textContent = "Recording… tap to stop";
   recordTimerInterval = setInterval(() => {
     const secs = ((Date.now() - recordStartTime) / 1000).toFixed(1);
     document.getElementById("record-timer").textContent = `${secs}s`;
   }, 100);
+  const maxDurationTimeout = setTimeout(() => {
+    if (mediaRecorder && mediaRecorder.state === "recording") {
+      toast(`Auto-stopped at ${MAX_RECORD_MS / 1000}s`, true);
+      mediaRecorder.stop();
+    }
+  }, MAX_RECORD_MS);
 }
 
 function showReview(durationMs) {
