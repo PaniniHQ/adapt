@@ -7,3 +7,28 @@ considering non-English languages. Since many mobile-on-device use cases are for
 use by just one person, we could bring the WER of such languages to an
 acceptable range by doing some tuning on that person's voice. This repository
 explores such personalizations using Moonshine models.
+
+* Current state
+
+1. There is a data generation interface in ~./data/generation/~ that allows you to
+   record audios in Indian English, Hindi, and Tamil.
+2. After data generation, you can run the ~evaluate_asr.py~ script on the dataset
+   (the jsonl file) to get a report of baseline moonshine model performance.
+
+Here is the current performance of moonshine (all sizes) on voice data of
+@lepisma for around 5 mins of Indian English:
+
+|------------------+--------+--------+--------+-----+-----+-----+------|
+| Model            |    WER |    MER |    WIL | Sub | Del | Ins | Hits |
+|------------------+--------+--------+--------+-----+-----+-----+------|
+| medium-streaming | 0.2023 | 0.1960 | 0.3227 | 159 |  16 |  33 |  853 |
+| small-streaming  | 0.3200 | 0.2999 | 0.4638 | 233 |  27 |  69 |  768 |
+| base             | 0.3288 | 0.3171 | 0.4946 | 254 |  46 |  38 |  728 |
+| tiny-streaming   | 0.5370 | 0.4986 | 0.7163 | 422 |  51 |  79 |  555 |
+| tiny             | 0.5593 | 0.5125 | 0.7244 | 415 |  66 |  94 |  547 |
+|------------------+--------+--------+--------+-----+-----+-----+------|
+
+We want to figure out how much user personalization helps here. To do that we
+need to increase the sample size (both for training and evaluation), and also
+have include a baseline dataset to track /forgetting/ for whatever that could
+mean.
