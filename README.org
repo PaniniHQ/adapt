@@ -15,8 +15,8 @@ explores such personalizations using Moonshine models.
 2. After data generation, you can run the ~evaluate_asr.py~ script on the dataset
    (the jsonl file) to get a report of baseline moonshine model performance.
 
-Here is the current performance of moonshine (all sizes) on voice data of
-@lepisma for around 5 mins of Indian English:
+Here is the current performance of moonshine (all sizes, model language =en=)
+on voice data of @lepisma for around 5 mins of Indian English:
 
 |------------------+--------+--------+--------+-----+-----+-----+------|
 | Model            |    WER |    MER |    WIL | Sub | Del | Ins | Hits |
@@ -27,6 +27,32 @@ Here is the current performance of moonshine (all sizes) on voice data of
 | tiny-streaming   | 0.5370 | 0.4986 | 0.7163 | 422 |  51 |  79 |  555 |
 | tiny             | 0.5593 | 0.5125 | 0.7244 | 415 |  66 |  94 |  547 |
 |------------------+--------+--------+--------+-----+-----+-----+------|
+
+Moonshine has no locale-specific Indian-English model; =en= above is its
+general English model. The same dataset run through Whisper (all sizes, via
+=faster-whisper=, GPU, int8, transcription language forced to =en= —
+=.en=-suffixed models are Whisper's English-only checkpoints, the rest are the
+multilingual checkpoints run against English; no locale-specific Indian-English
+variant exists here either):
+
+|------------+--------+--------+--------+-----+-----+-----+------|
+| Model      |    WER |    MER |    WIL | Sub | Del | Ins | Hits |
+|------------+--------+--------+--------+-----+-----+-----+------|
+| large-v3   | 0.0574 | 0.0571 | 0.1023 |  49 |   5 |   5 |  974 |
+| medium     | 0.0827 | 0.0819 | 0.1414 |  66 |   9 |  10 |  953 |
+| medium.en  | 0.1012 | 0.0997 | 0.1737 |  84 |   5 |  15 |  939 |
+| turbo      | 0.1012 | 0.0998 | 0.1674 |  76 |  14 |  14 |  938 |
+| small      | 0.1304 | 0.1281 | 0.2114 |  96 |  20 |  18 |  912 |
+| small.en   | 0.1352 | 0.1330 | 0.2285 | 112 |  10 |  17 |  906 |
+| base       | 0.2257 | 0.2187 | 0.3578 | 179 |  20 |  33 |  829 |
+| base.en    | 0.2490 | 0.2420 | 0.3943 | 201 |  25 |  30 |  802 |
+| tiny.en    | 0.3414 | 0.3214 | 0.4989 | 261 |  26 |  64 |  741 |
+| tiny       | 0.3891 | 0.3670 | 0.5635 | 309 |  29 |  62 |  690 |
+|------------+--------+--------+--------+-----+-----+-----+------|
+
+Whisper large-v3 beats the best Moonshine model (medium-streaming) by a wide
+margin on this dataset, but at a much larger model size and without
+Moonshine's on-device/streaming design goals.
 
 We want to figure out how much user personalization helps here. To do that we
 need to increase the sample size (both for training and evaluation), and also
