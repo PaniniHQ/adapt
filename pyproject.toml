@@ -1,0 +1,10 @@
+[project]
+name = "adapt"
+version = "0.1.0"
+description = "Experiments on user adapted small ASR"
+readme = "README.org"
+requires-python = ">=3.13"
+dependencies = [
+    "jiwer>=4.0.0",
+    "moonshine-voice>=0.1.3",
+]
