@@ -1,0 +1,707 @@
+[
+  {
+    "id": "en-in-0001",
+    "text": "Hey, how was your day today?",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0002",
+    "text": "I just got back from the market, it was so crowded.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0003",
+    "text": "Can you pick up some milk on your way home?",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0004",
+    "text": "I think we should leave a bit earlier tomorrow.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0005",
+    "text": "The traffic on the highway was absolutely terrible this morning.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0006",
+    "text": "Let's grab a cup of chai before the meeting starts.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0007",
+    "text": "Did you watch the cricket match last night?",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0008",
+    "text": "My phone battery is almost dead, I need to charge it.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0009",
+    "text": "I'm not sure if I locked the front door.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0010",
+    "text": "The weather has been quite pleasant this week.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0011",
+    "text": "Can you send me that file when you get a chance?",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0012",
+    "text": "I'll call you back in five minutes, I'm on another line.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0013",
+    "text": "We should plan a trip to the hills this summer.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0014",
+    "text": "Honestly, I didn't expect the movie to be that good.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0015",
+    "text": "Is the Wi-Fi working for you? Mine keeps disconnecting.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0016",
+    "text": "Let's order biryani tonight, I don't feel like cooking.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0017",
+    "text": "I have a meeting at eleven, can we talk after that?",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0018",
+    "text": "The auto driver took a completely different route.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0019",
+    "text": "Please don't forget to bring the umbrella, it might rain.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0020",
+    "text": "I've been meaning to fix that leaking tap for weeks.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0021",
+    "text": "Can you help me move this table to the other room?",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0022",
+    "text": "I just finished reading a really interesting book.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0023",
+    "text": "Let's split the bill, it'll be easier that way.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0024",
+    "text": "My cousin is visiting from Bangalore next weekend.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0025",
+    "text": "The new cafe near my house has amazing filter coffee.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0026",
+    "text": "I need to renew my driving licence this month.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0027",
+    "text": "Could you please turn down the volume a little?",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0028",
+    "text": "We ran out of vegetables, I'll go grab some now.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0029",
+    "text": "I'm trying to cut down on sugar these days.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0030",
+    "text": "The kids have their exams starting from next Monday.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0031",
+    "text": "I forgot my umbrella at the office again.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0032",
+    "text": "Let's meet at the usual place around six.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0033",
+    "text": "I couldn't sleep well because of the construction noise.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0034",
+    "text": "Have you tried the new restaurant that opened downtown?",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0035",
+    "text": "I need to finish this report before the end of the day.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0036",
+    "text": "The power went out for almost two hours yesterday.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0037",
+    "text": "Can you recommend a good plumber in this area?",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0038",
+    "text": "I'm thinking of switching my broadband provider.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0039",
+    "text": "We should catch up over the weekend, it's been a while.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0040",
+    "text": "The lift in our building is under maintenance again.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0041",
+    "text": "I left my charger at a friend's place last night.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0042",
+    "text": "Let's not forget to water the plants before we leave.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0043",
+    "text": "I really need a haircut, it's grown too long.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0044",
+    "text": "The bus was late again, I almost missed my train.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0045",
+    "text": "Can you double check the address before we head out?",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0046",
+    "text": "I've started going for a walk every morning.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0047",
+    "text": "The internet speed here is a bit slow today.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0048",
+    "text": "We need to buy groceries for the entire week.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0049",
+    "text": "I'm learning to cook a few new recipes this month.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0050",
+    "text": "Please remind me to pay the electricity bill.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0051",
+    "text": "Can we reschedule our call to tomorrow afternoon?",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0052",
+    "text": "I think I left my keys inside the car.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0053",
+    "text": "The parking near the mall is always full on weekends.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0054",
+    "text": "Let's order some snacks for the movie tonight.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0055",
+    "text": "I'm a bit worried about the deadline next week.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0056",
+    "text": "Could you help me carry these bags upstairs?",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0057",
+    "text": "The neighbours are having a small get-together this evening.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0058",
+    "text": "I need to get my laptop serviced, it's overheating.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0059",
+    "text": "We should book the train tickets soon before prices go up.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0060",
+    "text": "I just realised I forgot to reply to that email.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0061",
+    "text": "The finance minister presented the annual budget in parliament today.",
+    "category": "news"
+  },
+  {
+    "id": "en-in-0062",
+    "text": "Heavy rainfall has been predicted across several coastal districts this week.",
+    "category": "news"
+  },
+  {
+    "id": "en-in-0063",
+    "text": "The stock market opened higher after a positive global trend.",
+    "category": "news"
+  },
+  {
+    "id": "en-in-0064",
+    "text": "Authorities have announced new guidelines for road safety in the city.",
+    "category": "news"
+  },
+  {
+    "id": "en-in-0065",
+    "text": "The state government launched a new scheme for small businesses.",
+    "category": "news"
+  },
+  {
+    "id": "en-in-0066",
+    "text": "Scientists have discovered a new species of fish in the region.",
+    "category": "news"
+  },
+  {
+    "id": "en-in-0067",
+    "text": "The cricket board confirmed the schedule for the upcoming series.",
+    "category": "news"
+  },
+  {
+    "id": "en-in-0068",
+    "text": "A new metro line is expected to be operational by next year.",
+    "category": "news"
+  },
+  {
+    "id": "en-in-0069",
+    "text": "The central bank kept interest rates unchanged this quarter.",
+    "category": "news"
+  },
+  {
+    "id": "en-in-0070",
+    "text": "Farmers in the region are protesting against the new pricing policy.",
+    "category": "news"
+  },
+  {
+    "id": "en-in-0071",
+    "text": "The health ministry issued an advisory ahead of the monsoon season.",
+    "category": "news"
+  },
+  {
+    "id": "en-in-0072",
+    "text": "Traffic police have introduced stricter fines for signal jumping.",
+    "category": "news"
+  },
+  {
+    "id": "en-in-0073",
+    "text": "The company reported a significant rise in quarterly profits.",
+    "category": "news"
+  },
+  {
+    "id": "en-in-0074",
+    "text": "Local authorities are working to improve the water supply system.",
+    "category": "news"
+  },
+  {
+    "id": "en-in-0075",
+    "text": "A major highway project was inaugurated by the chief minister.",
+    "category": "news"
+  },
+  {
+    "id": "en-in-0076",
+    "text": "The university announced new admission dates for the coming session.",
+    "category": "news"
+  },
+  {
+    "id": "en-in-0077",
+    "text": "Air quality levels in the capital worsened over the weekend.",
+    "category": "news"
+  },
+  {
+    "id": "en-in-0078",
+    "text": "The airport authority introduced new security measures for passengers.",
+    "category": "news"
+  },
+  {
+    "id": "en-in-0079",
+    "text": "Several schools announced a holiday due to the heavy rains.",
+    "category": "news"
+  },
+  {
+    "id": "en-in-0080",
+    "text": "The technology sector saw major investments this year.",
+    "category": "news"
+  },
+  {
+    "id": "en-in-0081",
+    "text": "A new startup policy was unveiled to support young entrepreneurs.",
+    "category": "news"
+  },
+  {
+    "id": "en-in-0082",
+    "text": "The railway ministry announced additional trains for the festive season.",
+    "category": "news"
+  },
+  {
+    "id": "en-in-0083",
+    "text": "Officials confirmed that the bridge repair work will begin next month.",
+    "category": "news"
+  },
+  {
+    "id": "en-in-0084",
+    "text": "The court delivered its verdict on the long-pending case today.",
+    "category": "news"
+  },
+  {
+    "id": "en-in-0085",
+    "text": "A cultural festival is being organised in the city this weekend.",
+    "category": "news"
+  },
+  {
+    "id": "en-in-0086",
+    "text": "The power department announced scheduled maintenance in several areas.",
+    "category": "news"
+  },
+  {
+    "id": "en-in-0087",
+    "text": "Researchers are studying the impact of climate change on local farming.",
+    "category": "news"
+  },
+  {
+    "id": "en-in-0088",
+    "text": "The city corporation launched a cleanliness drive across all wards.",
+    "category": "news"
+  },
+  {
+    "id": "en-in-0089",
+    "text": "A new hospital wing was inaugurated to increase bed capacity.",
+    "category": "news"
+  },
+  {
+    "id": "en-in-0090",
+    "text": "The telecom regulator proposed new rules for internet pricing.",
+    "category": "news"
+  },
+  {
+    "id": "en-in-0091",
+    "text": "What time does the next train leave from the station?",
+    "category": "question"
+  },
+  {
+    "id": "en-in-0092",
+    "text": "How far is the nearest hospital from here?",
+    "category": "question"
+  },
+  {
+    "id": "en-in-0093",
+    "text": "Do you know if the shop is open on Sundays?",
+    "category": "question"
+  },
+  {
+    "id": "en-in-0094",
+    "text": "Where did you keep the spare keys?",
+    "category": "question"
+  },
+  {
+    "id": "en-in-0095",
+    "text": "What should I get for dinner tonight?",
+    "category": "question"
+  },
+  {
+    "id": "en-in-0096",
+    "text": "How long will it take to reach the airport?",
+    "category": "question"
+  },
+  {
+    "id": "en-in-0097",
+    "text": "Which route do you usually take to the office?",
+    "category": "question"
+  },
+  {
+    "id": "en-in-0098",
+    "text": "Do you have any plans for the long weekend?",
+    "category": "question"
+  },
+  {
+    "id": "en-in-0099",
+    "text": "What's the password for the office Wi-Fi?",
+    "category": "question"
+  },
+  {
+    "id": "en-in-0100",
+    "text": "How much did the taxi cost from the airport?",
+    "category": "question"
+  },
+  {
+    "id": "en-in-0101",
+    "text": "Can you tell me how this app works?",
+    "category": "question"
+  },
+  {
+    "id": "en-in-0102",
+    "text": "What time should we meet tomorrow morning?",
+    "category": "question"
+  },
+  {
+    "id": "en-in-0103",
+    "text": "Do you remember where we parked the car?",
+    "category": "question"
+  },
+  {
+    "id": "en-in-0104",
+    "text": "How many people are joining us for dinner?",
+    "category": "question"
+  },
+  {
+    "id": "en-in-0105",
+    "text": "What's the best way to get to the old city from here?",
+    "category": "question"
+  },
+  {
+    "id": "en-in-0106",
+    "text": "Please turn left after the second signal and continue straight.",
+    "category": "instruction"
+  },
+  {
+    "id": "en-in-0107",
+    "text": "Add two spoons of sugar and mix it well.",
+    "category": "instruction"
+  },
+  {
+    "id": "en-in-0108",
+    "text": "Switch off the main power before you start the repair.",
+    "category": "instruction"
+  },
+  {
+    "id": "en-in-0109",
+    "text": "Fill out the form and submit it at the front desk.",
+    "category": "instruction"
+  },
+  {
+    "id": "en-in-0110",
+    "text": "Take the stairs on the right and go to the second floor.",
+    "category": "instruction"
+  },
+  {
+    "id": "en-in-0111",
+    "text": "Keep the receipt safe in case you need a refund.",
+    "category": "instruction"
+  },
+  {
+    "id": "en-in-0112",
+    "text": "Charge the device fully before using it for the first time.",
+    "category": "instruction"
+  },
+  {
+    "id": "en-in-0113",
+    "text": "Press and hold the button for five seconds to reset it.",
+    "category": "instruction"
+  },
+  {
+    "id": "en-in-0114",
+    "text": "Sign at the bottom of the page and hand it back to me.",
+    "category": "instruction"
+  },
+  {
+    "id": "en-in-0115",
+    "text": "Boil the water first, then add the tea leaves.",
+    "category": "instruction"
+  },
+  {
+    "id": "en-in-0116",
+    "text": "Close all the windows before you leave the house.",
+    "category": "instruction"
+  },
+  {
+    "id": "en-in-0117",
+    "text": "Keep your identity card ready for verification at the gate.",
+    "category": "instruction"
+  },
+  {
+    "id": "en-in-0118",
+    "text": "The meeting is scheduled for nine in the morning on Monday.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0119",
+    "text": "The meeting is scheduled for noon on Thursday.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0120",
+    "text": "It usually takes about three minutes to reach Delhi from here.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0121",
+    "text": "It usually takes about fifteen minutes to reach Kolkata from here.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0122",
+    "text": "There are five people waiting outside the office.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0123",
+    "text": "There are twenty people waiting outside the office.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0124",
+    "text": "The train to Chennai departs at two in the afternoon sharp.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0125",
+    "text": "The train to Ahmedabad departs at seven in the evening sharp.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0126",
+    "text": "We booked the tickets for ten people this weekend.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0127",
+    "text": "We booked the tickets for forty-five people this weekend.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0128",
+    "text": "The flight to Pune got delayed by fifteen minutes.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0129",
+    "text": "The flight to Kochi got delayed by two minutes.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0130",
+    "text": "I'll be free after eight thirty, let's talk then.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0131",
+    "text": "I'll be free after half past ten, let's talk then.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0132",
+    "text": "The package should arrive within thirty days.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0133",
+    "text": "The package should arrive within five days.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0134",
+    "text": "They are opening a new branch in Ahmedabad next month.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0135",
+    "text": "They are opening a new branch in Delhi next month.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0136",
+    "text": "The parcel weighs about two kilograms.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0137",
+    "text": "The parcel weighs about ten kilograms.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0138",
+    "text": "We have a family function in Kochi next Thursday.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0139",
+    "text": "We have a family function in Chennai next Sunday.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0140",
+    "text": "Call me around quarter to five, I should be free by then.",
+    "category": "conversational"
+  },
+  {
+    "id": "en-in-0141",
+    "text": "Call me around eight thirty, I should be free by then.",
+    "category": "conversational"
+  }
+]
