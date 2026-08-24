@@ -17,10 +17,39 @@ from pathlib import Path
 
 import jiwer
 
+_WHISPER_NORMALIZER = None
+
+
+def whisper_normalizer():
+    """OpenAI Whisper's English text normalizer, loaded once.
+
+    Same normalizer (and same 'openai/whisper-tiny' normalizer.json spelling
+    table) used by moonshine_voice.lora's corpus_wer() during fine-tuning, so
+    WER numbers from this script and from LoRA training are comparable.
+    Lowercases, strips punctuation, expands contractions/titles, and
+    standardizes number formatting so WER compares words rather than
+    typography.
+    """
+    global _WHISPER_NORMALIZER
+    if _WHISPER_NORMALIZER is None:
+        from huggingface_hub import hf_hub_download
+        from transformers.models.whisper.english_normalizer import (
+            EnglishTextNormalizer,
+        )
+
+        with open(hf_hub_download("openai/whisper-tiny", "normalizer.json")) as f:
+            _WHISPER_NORMALIZER = EnglishTextNormalizer(json.load(f))
+    return _WHISPER_NORMALIZER
+
+
+class WhisperNormalize(jiwer.AbstractTransform):
+    def process_string(self, s: str):
+        return whisper_normalizer()(s)
+
+
 WER_TRANSFORM = jiwer.Compose(
     [
-        jiwer.ToLowerCase(),
-        jiwer.RemovePunctuation(),
+        WhisperNormalize(),
         jiwer.RemoveMultipleSpaces(),
         jiwer.Strip(),
         jiwer.ReduceToListOfListOfWords(),

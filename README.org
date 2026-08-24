@@ -43,16 +43,22 @@ elements across all weight tensors in the exported ONNX graph (summed from the
 deployed =.ort= files, de-duplicated across the encoder/decoder's
 with-past/without-past branches) — it can run a bit above the parameter count
 of the original training-time model since ONNX export can materialize tied
-weights (e.g. an untied LM head) as separate tensors:
+weights (e.g. an untied LM head) as separate tensors. WER/MER/WIL below are
+computed with OpenAI's Whisper-paper =EnglishTextNormalizer= (lowercases,
+strips punctuation, expands contractions/titles, standardizes number
+formatting) before scoring, the same normalizer =moonshine_voice.lora='s
+~corpus_wer()~ uses for its ~--eval~ WER during fine-tuning — so these numbers
+are directly comparable to LoRA training/eval output, unlike the older
+bare-punctuation-strip numbers this table used to report:
 
 |------------------+---------+--------+--------+--------+--------+-----+-----+-----+------|
 | Model            | Size    | Params |    WER |    MER |    WIL | Sub | Del | Ins | Hits |
 |------------------+---------+--------+--------+--------+--------+-----+-----+-----+------|
-| medium-streaming | 291 MiB | 266.4M | 0.2023 | 0.1960 | 0.3227 | 159 |  16 |  33 |  853 |
-| small-streaming  | 158 MiB | 140.4M | 0.3200 | 0.2999 | 0.4638 | 233 |  27 |  69 |  768 |
-| base             | 135 MiB |  75.2M | 0.3288 | 0.3171 | 0.4946 | 254 |  46 |  38 |  728 |
-| tiny-streaming   | 50 MiB  |  44.2M | 0.5370 | 0.4986 | 0.7163 | 422 |  51 |  79 |  555 |
-| tiny             | 42 MiB  |  36.5M | 0.5593 | 0.5125 | 0.7244 | 415 |  66 |  94 |  547 |
+| medium-streaming | 291 MiB | 266.4M | 0.1964 | 0.1907 | 0.3119 | 155 |  21 |  32 |  883 |
+| small-streaming  | 158 MiB | 140.4M | 0.3097 | 0.2905 | 0.4477 | 226 |  32 |  70 |  801 |
+| base             | 135 MiB |  75.2M | 0.3333 | 0.3203 | 0.4955 | 258 |  52 |  43 |  749 |
+| tiny-streaming   | 50 MiB  |  44.2M | 0.5373 | 0.4974 | 0.7123 | 425 |  59 |  85 |  575 |
+| tiny             | 42 MiB  |  36.5M | 0.5562 | 0.5069 | 0.7156 | 414 |  72 | 103 |  573 |
 |------------------+---------+--------+--------+--------+--------+-----+-----+-----+------|
 
 Moonshine has no locale-specific Indian-English model; =en= above is its
@@ -60,23 +66,23 @@ general English model. The same dataset run through Whisper (all sizes, via
 =faster-whisper=, GPU, int8, transcription language forced to =en= —
 =.en=-suffixed models are Whisper's English-only checkpoints, the rest are the
 multilingual checkpoints run against English; no locale-specific Indian-English
-variant exists here either). =Params= here is OpenAI's officially published
-parameter count per size (=.en= and multilingual checkpoints of the same size
-have the same count):
+variant exists here either), scored with the same Whisper normalizer as above.
+=Params= here is OpenAI's officially published parameter count per size
+(=.en= and multilingual checkpoints of the same size have the same count):
 
 |------------+---------+--------+--------+--------+--------+-----+-----+-----+------|
 | Model      | Size    | Params |    WER |    MER |    WIL | Sub | Del | Ins | Hits |
 |------------+---------+--------+--------+--------+--------+-----+-----+-----+------|
-| large-v3   | 2.9 GiB | 1550M  | 0.0574 | 0.0571 | 0.1023 |  49 |   5 |   5 |  974 |
-| medium     | 1.5 GiB |  769M  | 0.0827 | 0.0819 | 0.1414 |  66 |   9 |  10 |  953 |
-| medium.en  | 1.5 GiB |  769M  | 0.1012 | 0.0997 | 0.1737 |  84 |   5 |  15 |  939 |
-| turbo      | 1.6 GiB |  809M  | 0.1012 | 0.0998 | 0.1674 |  76 |  14 |  14 |  938 |
-| small      | 464 MiB |  244M  | 0.1304 | 0.1281 | 0.2114 |  96 |  20 |  18 |  912 |
-| small.en   | 464 MiB |  244M  | 0.1352 | 0.1330 | 0.2285 | 112 |  10 |  17 |  906 |
-| base       | 142 MiB |   74M  | 0.2257 | 0.2187 | 0.3578 | 179 |  20 |  33 |  829 |
-| base.en    | 141 MiB |   74M  | 0.2490 | 0.2420 | 0.3943 | 201 |  25 |  30 |  802 |
-| tiny.en    | 75 MiB  |   39M  | 0.3414 | 0.3214 | 0.4989 | 261 |  26 |  64 |  741 |
-| tiny       | 75 MiB  |   39M  | 0.3891 | 0.3670 | 0.5635 | 309 |  29 |  62 |  690 |
+| large-v3   | 2.9 GiB | 1550M  | 0.0463 | 0.0461 | 0.0815 |  39 |   7 |   3 | 1013 |
+| medium     | 1.5 GiB |  769M  | 0.0670 | 0.0667 | 0.1158 |  55 |  11 |   5 |  993 |
+| turbo      | 1.6 GiB |  809M  | 0.0878 | 0.0869 | 0.1448 |  66 |  16 |  11 |  977 |
+| medium.en  | 1.5 GiB |  769M  | 0.0925 | 0.0914 | 0.1573 |  76 |   9 |  13 |  974 |
+| small      | 464 MiB |  244M  | 0.1133 | 0.1117 | 0.1838 |  84 |  21 |  15 |  954 |
+| small.en   | 464 MiB |  244M  | 0.1199 | 0.1186 | 0.2054 | 103 |  12 |  12 |  944 |
+| base       | 142 MiB |   74M  | 0.2219 | 0.2148 | 0.3494 | 177 |  23 |  35 |  859 |
+| base.en    | 141 MiB |   74M  | 0.2436 | 0.2367 | 0.3839 | 198 |  29 |  31 |  832 |
+| tiny.en    | 75 MiB  |   39M  | 0.3324 | 0.3132 | 0.4865 | 259 |  28 |  65 |  772 |
+| tiny       | 75 MiB  |   39M  | 0.3938 | 0.3671 | 0.5570 | 306 |  34 |  77 |  719 |
 |------------+---------+--------+--------+--------+--------+-----+-----+-----+------|
 
 Whisper large-v3 beats the best Moonshine model (medium-streaming) by a wide
