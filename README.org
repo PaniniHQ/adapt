@@ -11,7 +11,17 @@ explores such personalizations using Moonshine models.
 * Current state
 
 1. There is a data generation interface in ~./data/generation/~ that allows you to
-   record audios in Indian English, Hindi, and Tamil.
+   record audios in Indian English, Hindi, Tamil, and Hinglish (~hi-en~).
+   The Hinglish track exists because real usage code-switches, and a
+   plain per-locale corpus (e.g. MASSIVE) can't reflect that. It's the
+   one language with a train/eval split baked into the prompt bank
+   itself (~"split": "train"/"eval"~ per prompt) — train is
+   assistant-command style, eval is conversational/news/question/
+   instruction style with deliberately different vocabulary, so that a
+   WER gain from fine-tuning can't just be the model having memorized
+   train phrasing. Recordings for a split-tagged language land in
+   separate ~<lang>/train/~ and ~<lang>/eval/~ folders from the start
+   (see ~data/generation/README.md~).
 2. After data generation, you can run the ~evaluate_asr.py~ script on the dataset
    (the jsonl file) to get a report of baseline moonshine model performance.
 3. The ~moonshine-voice[lora]~ extra is installed for personalization: it trains

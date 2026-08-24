@@ -1,0 +1,680 @@
+[
+  {
+    "id": "hi-en-train-0001",
+    "text": "Kal subah saat baje ka alarm laga do.",
+    "category": "alarm",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0002",
+    "text": "Alarm ko thoda snooze kar do, paanch minute ke liye.",
+    "category": "alarm",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0003",
+    "text": "Mujhe subah paanch baje wake up karna hai, alarm set karo.",
+    "category": "alarm",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0004",
+    "text": "Ye alarm delete kar do, ab zaroorat nahi hai.",
+    "category": "alarm",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0005",
+    "text": "Weekend ka alarm off kar do please.",
+    "category": "alarm",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0006",
+    "text": "Alarm ki ringtone change kar sakte ho kya?",
+    "category": "alarm",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0007",
+    "text": "Do alarms set karo, ek saat baje aur ek saade saat baje.",
+    "category": "alarm",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0008",
+    "text": "Mujhe shaam ko doctor ke appointment ka reminder laga do.",
+    "category": "reminder",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0009",
+    "text": "Reminder set karo ki bill pay karna hai kal tak.",
+    "category": "reminder",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0010",
+    "text": "Ek reminder chahiye gym jaane ke liye, subah chhe baje.",
+    "category": "reminder",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0011",
+    "text": "Is reminder ko delete kar do, plan cancel ho gaya.",
+    "category": "reminder",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0012",
+    "text": "Mujhe yaad dilana ki maa ko call karna hai.",
+    "category": "reminder",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0013",
+    "text": "Grocery list ka reminder banao, evening ke liye.",
+    "category": "reminder",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0014",
+    "text": "Reminder snooze kar do, ek ghante baad phir se bata dena.",
+    "category": "reminder",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0015",
+    "text": "Mera calendar check karo, kal koi meeting hai kya.",
+    "category": "calendar",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0016",
+    "text": "Friday ko dopahar do baje ek event add karo calendar mein.",
+    "category": "calendar",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0017",
+    "text": "Is meeting ko calendar se delete kar do.",
+    "category": "calendar",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0018",
+    "text": "Agle hafte ka schedule dikhao mujhe.",
+    "category": "calendar",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0019",
+    "text": "Calendar mein birthday reminder add kar do, pandrah tareekh ko hai.",
+    "category": "calendar",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0020",
+    "text": "Meeting ka time thoda aage badha do, teen baje kar do.",
+    "category": "calendar",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0021",
+    "text": "Weekend ke liye koi event schedule nahi hai kya calendar mein?",
+    "category": "calendar",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0022",
+    "text": "Aaj ka weather kaisa hai, batao zara.",
+    "category": "weather",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0023",
+    "text": "Kal barish hogi kya, mausam check karo.",
+    "category": "weather",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0024",
+    "text": "Is weekend ka temperature kitna rahega?",
+    "category": "weather",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0025",
+    "text": "Mujhe humidity ka update do, bahar bahut garmi lag rahi hai.",
+    "category": "weather",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0026",
+    "text": "Kya kal umbrella le jaana padega?",
+    "category": "weather",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0027",
+    "text": "Weather forecast dikhao agle teen dino ka.",
+    "category": "weather",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0028",
+    "text": "Aaj shaam ko thand hogi kya?",
+    "category": "weather",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0029",
+    "text": "Mera favourite playlist play kar do.",
+    "category": "music",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0030",
+    "text": "Volume thoda kam kar do please.",
+    "category": "music",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0031",
+    "text": "Agla song skip kar do, ye achha nahi lag raha.",
+    "category": "music",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0032",
+    "text": "Kisi acoustic song ki playlist banao.",
+    "category": "music",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0033",
+    "text": "Is gaane ko pause kar do do minute ke liye.",
+    "category": "music",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0034",
+    "text": "Shuffle mode on kar do playlist ka.",
+    "category": "music",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0035",
+    "text": "Ye song mera favourite hai, isko repeat kar do.",
+    "category": "music",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0036",
+    "text": "Mummy ko ek message bhej do, keh do main aa raha hoon.",
+    "category": "message",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0037",
+    "text": "Naya message aaya hai kya, padh ke sunao.",
+    "category": "message",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0038",
+    "text": "Is message ka reply kar do, keh do main busy hoon.",
+    "category": "message",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0039",
+    "text": "Rahul ko message karo, kal ka plan confirm karna hai.",
+    "category": "message",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0040",
+    "text": "Purana message delete kar do, spam lag raha hai.",
+    "category": "message",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0041",
+    "text": "Ek voice message record karo office group ke liye.",
+    "category": "message",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0042",
+    "text": "Notification mute kar do is group ki.",
+    "category": "message",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0043",
+    "text": "Papa ko call lagao abhi.",
+    "category": "call",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0044",
+    "text": "Ye call decline kar do, main meeting mein hoon.",
+    "category": "call",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0045",
+    "text": "Missed call kiska tha, check karo zara.",
+    "category": "call",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0046",
+    "text": "Office wapas call back karna hai, number save karo.",
+    "category": "call",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0047",
+    "text": "Video call start karo, sabko join karna hai.",
+    "category": "call",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0048",
+    "text": "Call ko speaker par daal do.",
+    "category": "call",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0049",
+    "text": "Ye number block kar do, spam calls aa rahe hain.",
+    "category": "call",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0050",
+    "text": "Office jaane ka fastest route batao.",
+    "category": "navigation",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0051",
+    "text": "Traffic kaisa hai highway par abhi?",
+    "category": "navigation",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0052",
+    "text": "Nearest petrol pump kitni door hai?",
+    "category": "navigation",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0053",
+    "text": "Navigation start karo airport ke liye.",
+    "category": "navigation",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0054",
+    "text": "Rasta change karo, ye route bahut slow hai.",
+    "category": "navigation",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0055",
+    "text": "Kitna time lagega ghar pahunchne mein?",
+    "category": "navigation",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0056",
+    "text": "GPS location share karo mujhe.",
+    "category": "navigation",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0057",
+    "text": "Lights off kar do bedroom ki.",
+    "category": "smart_home",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0058",
+    "text": "AC ka temperature bees degree kar do.",
+    "category": "smart_home",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0059",
+    "text": "Fan ki speed thodi badha do.",
+    "category": "smart_home",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0060",
+    "text": "Front door ka camera check karo.",
+    "category": "smart_home",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0061",
+    "text": "Geyser on kar do, nahane jaana hai.",
+    "category": "smart_home",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0062",
+    "text": "Battery kitni bachi hai phone ki?",
+    "category": "smart_home",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0063",
+    "text": "Wifi password kya hai, bata do.",
+    "category": "smart_home",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0064",
+    "text": "Nearby ek achha restaurant dhoondo.",
+    "category": "general",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0065",
+    "text": "Cricket match ka score kya hai abhi?",
+    "category": "general",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0066",
+    "text": "Kal ka petrol price kya hai?",
+    "category": "general",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0067",
+    "text": "Is movie ki rating kitni hai?",
+    "category": "general",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0068",
+    "text": "Amazon par order kahan tak pahuncha?",
+    "category": "general",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0069",
+    "text": "Delivery kab tak aayegi, track karo.",
+    "category": "general",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-train-0070",
+    "text": "Timer laga do dus minute ka.",
+    "category": "general",
+    "split": "train"
+  },
+  {
+    "id": "hi-en-eval-0001",
+    "text": "Yaar, aaj office mein bahut kaam tha, thak gaya hoon.",
+    "category": "conversational",
+    "split": "eval"
+  },
+  {
+    "id": "hi-en-eval-0002",
+    "text": "Traffic itna zyada tha ki main ek ghanta late ho gaya.",
+    "category": "conversational",
+    "split": "eval"
+  },
+  {
+    "id": "hi-en-eval-0003",
+    "text": "Weekend pe hum log trip plan kar rahe hain hills ki taraf.",
+    "category": "conversational",
+    "split": "eval"
+  },
+  {
+    "id": "hi-en-eval-0004",
+    "text": "Kal raat wala match dekha tumne? Kitna close tha.",
+    "category": "conversational",
+    "split": "eval"
+  },
+  {
+    "id": "hi-en-eval-0005",
+    "text": "Mujhe lagta hai ye movie itni acchi nahi thi jitni suna tha.",
+    "category": "conversational",
+    "split": "eval"
+  },
+  {
+    "id": "hi-en-eval-0006",
+    "text": "Ghar aate waqt thoda sabzi le lena, khatam ho gayi hai.",
+    "category": "conversational",
+    "split": "eval"
+  },
+  {
+    "id": "hi-en-eval-0007",
+    "text": "Is hafte itni garmi hai ki AC ke bina reh nahi sakte.",
+    "category": "conversational",
+    "split": "eval"
+  },
+  {
+    "id": "hi-en-eval-0008",
+    "text": "College ke din yaad aate hain jab bhi ye gaana bajta hai.",
+    "category": "conversational",
+    "split": "eval"
+  },
+  {
+    "id": "hi-en-eval-0009",
+    "text": "Mera cousin next week Bangalore se aa raha hai milne.",
+    "category": "conversational",
+    "split": "eval"
+  },
+  {
+    "id": "hi-en-eval-0010",
+    "text": "Naye cafe mein filter coffee try ki, kaafi tasty thi.",
+    "category": "conversational",
+    "split": "eval"
+  },
+  {
+    "id": "hi-en-eval-0011",
+    "text": "Exam ka pressure itna hai ki neend hi nahi aa rahi.",
+    "category": "conversational",
+    "split": "eval"
+  },
+  {
+    "id": "hi-en-eval-0012",
+    "text": "Restaurant mein table book karna padega, weekend pe bhaari bheed hoti hai.",
+    "category": "conversational",
+    "split": "eval"
+  },
+  {
+    "id": "hi-en-eval-0013",
+    "text": "Office se nikalte nikalte already andhera ho gaya tha.",
+    "category": "conversational",
+    "split": "eval"
+  },
+  {
+    "id": "hi-en-eval-0014",
+    "text": "Is baar Diwali pe ghar jaake sabse milna hai.",
+    "category": "conversational",
+    "split": "eval"
+  },
+  {
+    "id": "hi-en-eval-0015",
+    "text": "Gym jaana start kiya hai, par consistency maintain karna mushkil hai.",
+    "category": "conversational",
+    "split": "eval"
+  },
+  {
+    "id": "hi-en-eval-0016",
+    "text": "Government ne naye traffic rules ka elaan kiya hai is hafte.",
+    "category": "news",
+    "split": "eval"
+  },
+  {
+    "id": "hi-en-eval-0017",
+    "text": "Stock market aaj thodi girawat ke saath khula.",
+    "category": "news",
+    "split": "eval"
+  },
+  {
+    "id": "hi-en-eval-0018",
+    "text": "State mein ek naya expressway project shuru hone wala hai.",
+    "category": "news",
+    "split": "eval"
+  },
+  {
+    "id": "hi-en-eval-0019",
+    "text": "Health department ne monsoon se pehle ek advisory jaari ki hai.",
+    "category": "news",
+    "split": "eval"
+  },
+  {
+    "id": "hi-en-eval-0020",
+    "text": "Cricket board ne agli series ka schedule confirm kar diya.",
+    "category": "news",
+    "split": "eval"
+  },
+  {
+    "id": "hi-en-eval-0021",
+    "text": "Weather department ne is weekend heavy rainfall ka alert diya hai.",
+    "category": "news",
+    "split": "eval"
+  },
+  {
+    "id": "hi-en-eval-0022",
+    "text": "City mein pollution levels is hafte kaafi badh gaye hain.",
+    "category": "news",
+    "split": "eval"
+  },
+  {
+    "id": "hi-en-eval-0023",
+    "text": "Local administration ne water supply improve karne ka plan banaya hai.",
+    "category": "news",
+    "split": "eval"
+  },
+  {
+    "id": "hi-en-eval-0024",
+    "text": "University ne naye admission dates announce kar diye hain.",
+    "category": "news",
+    "split": "eval"
+  },
+  {
+    "id": "hi-en-eval-0025",
+    "text": "Officials ne kaha ki bridge repair agle mahine shuru hoga.",
+    "category": "news",
+    "split": "eval"
+  },
+  {
+    "id": "hi-en-eval-0026",
+    "text": "Station se agli train kab hai, pata hai kya?",
+    "category": "question",
+    "split": "eval"
+  },
+  {
+    "id": "hi-en-eval-0027",
+    "text": "Yahan se airport pahunchne mein kitna time lagega?",
+    "category": "question",
+    "split": "eval"
+  },
+  {
+    "id": "hi-en-eval-0028",
+    "text": "Tumhe pata hai ye shop Sunday ko khuli rehti hai ya nahi?",
+    "category": "question",
+    "split": "eval"
+  },
+  {
+    "id": "hi-en-eval-0029",
+    "text": "Aaj dinner mein kya banayein, koi idea hai?",
+    "category": "question",
+    "split": "eval"
+  },
+  {
+    "id": "hi-en-eval-0030",
+    "text": "Long weekend ke liye koi plan bana hai kya?",
+    "category": "question",
+    "split": "eval"
+  },
+  {
+    "id": "hi-en-eval-0031",
+    "text": "Tumne spare chaabi kahan rakhi thi?",
+    "category": "question",
+    "split": "eval"
+  },
+  {
+    "id": "hi-en-eval-0032",
+    "text": "College se ghar tak ka best route kaunsa hai?",
+    "category": "question",
+    "split": "eval"
+  },
+  {
+    "id": "hi-en-eval-0033",
+    "text": "Kitne log aa rahe hain kal dinner pe?",
+    "category": "question",
+    "split": "eval"
+  },
+  {
+    "id": "hi-en-eval-0034",
+    "text": "Ye app kaise use karte hain, samjha doge?",
+    "category": "question",
+    "split": "eval"
+  },
+  {
+    "id": "hi-en-eval-0035",
+    "text": "Kal subah kitne baje milna hai hum sab ko?",
+    "category": "question",
+    "split": "eval"
+  },
+  {
+    "id": "hi-en-eval-0036",
+    "text": "Dusre signal ke baad left lo, phir seedha chalte raho.",
+    "category": "instruction",
+    "split": "eval"
+  },
+  {
+    "id": "hi-en-eval-0037",
+    "text": "Form fill karke reception pe jama kar dena.",
+    "category": "instruction",
+    "split": "eval"
+  },
+  {
+    "id": "hi-en-eval-0038",
+    "text": "Pehle paani ubaalo, phir chai patti daalna.",
+    "category": "instruction",
+    "split": "eval"
+  },
+  {
+    "id": "hi-en-eval-0039",
+    "text": "Repair start karne se pehle main power off kar dena.",
+    "category": "instruction",
+    "split": "eval"
+  },
+  {
+    "id": "hi-en-eval-0040",
+    "text": "Right wali stairs se second floor pe chale jaana.",
+    "category": "instruction",
+    "split": "eval"
+  },
+  {
+    "id": "hi-en-eval-0041",
+    "text": "Receipt sambhal ke rakhna, refund ke waqt kaam aayegi.",
+    "category": "instruction",
+    "split": "eval"
+  },
+  {
+    "id": "hi-en-eval-0042",
+    "text": "Gate pe ID card ready rakhna verification ke liye.",
+    "category": "instruction",
+    "split": "eval"
+  },
+  {
+    "id": "hi-en-eval-0043",
+    "text": "Signature kar ke last page mujhe wapas de dena.",
+    "category": "instruction",
+    "split": "eval"
+  }
+]

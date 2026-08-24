@@ -475,6 +475,212 @@ TA_TIMES = ["காலை ஒன்பது", "பத்தரை", "மதி�
 TA_NUMBERS = ["இரண்டு", "மூன்று", "ஐந்து", "ஏழு", "பத்து", "பதினைந்து", "இருபது", "முப்பது", "நாற்பத்தைந்து"]
 
 
+# ---------------------------------------------------------------------------
+# Hinglish (hi-en) -- Hindi-English code-mixed, split into a "train" bank
+# (voice-assistant commands, matching the on-device use case) and an "eval"
+# bank (conversational/news/question/instruction reading, a different
+# register/vocabulary on purpose -- see top-level README.org for why the
+# eval set is kept lexically distinct from train).
+# ---------------------------------------------------------------------------
+
+HIEN_TRAIN_ALARM = [
+    "Kal subah saat baje ka alarm laga do.",
+    "Alarm ko thoda snooze kar do, paanch minute ke liye.",
+    "Mujhe subah paanch baje wake up karna hai, alarm set karo.",
+    "Ye alarm delete kar do, ab zaroorat nahi hai.",
+    "Weekend ka alarm off kar do please.",
+    "Alarm ki ringtone change kar sakte ho kya?",
+    "Do alarms set karo, ek saat baje aur ek saade saat baje.",
+]
+
+HIEN_TRAIN_REMINDER = [
+    "Mujhe shaam ko doctor ke appointment ka reminder laga do.",
+    "Reminder set karo ki bill pay karna hai kal tak.",
+    "Ek reminder chahiye gym jaane ke liye, subah chhe baje.",
+    "Is reminder ko delete kar do, plan cancel ho gaya.",
+    "Mujhe yaad dilana ki maa ko call karna hai.",
+    "Grocery list ka reminder banao, evening ke liye.",
+    "Reminder snooze kar do, ek ghante baad phir se bata dena.",
+]
+
+HIEN_TRAIN_CALENDAR = [
+    "Mera calendar check karo, kal koi meeting hai kya.",
+    "Friday ko dopahar do baje ek event add karo calendar mein.",
+    "Is meeting ko calendar se delete kar do.",
+    "Agle hafte ka schedule dikhao mujhe.",
+    "Calendar mein birthday reminder add kar do, pandrah tareekh ko hai.",
+    "Meeting ka time thoda aage badha do, teen baje kar do.",
+    "Weekend ke liye koi event schedule nahi hai kya calendar mein?",
+]
+
+HIEN_TRAIN_WEATHER = [
+    "Aaj ka weather kaisa hai, batao zara.",
+    "Kal barish hogi kya, mausam check karo.",
+    "Is weekend ka temperature kitna rahega?",
+    "Mujhe humidity ka update do, bahar bahut garmi lag rahi hai.",
+    "Kya kal umbrella le jaana padega?",
+    "Weather forecast dikhao agle teen dino ka.",
+    "Aaj shaam ko thand hogi kya?",
+]
+
+HIEN_TRAIN_MUSIC = [
+    "Mera favourite playlist play kar do.",
+    "Volume thoda kam kar do please.",
+    "Agla song skip kar do, ye achha nahi lag raha.",
+    "Kisi acoustic song ki playlist banao.",
+    "Is gaane ko pause kar do do minute ke liye.",
+    "Shuffle mode on kar do playlist ka.",
+    "Ye song mera favourite hai, isko repeat kar do.",
+]
+
+HIEN_TRAIN_MESSAGE = [
+    "Mummy ko ek message bhej do, keh do main aa raha hoon.",
+    "Naya message aaya hai kya, padh ke sunao.",
+    "Is message ka reply kar do, keh do main busy hoon.",
+    "Rahul ko message karo, kal ka plan confirm karna hai.",
+    "Purana message delete kar do, spam lag raha hai.",
+    "Ek voice message record karo office group ke liye.",
+    "Notification mute kar do is group ki.",
+]
+
+HIEN_TRAIN_CALL = [
+    "Papa ko call lagao abhi.",
+    "Ye call decline kar do, main meeting mein hoon.",
+    "Missed call kiska tha, check karo zara.",
+    "Office wapas call back karna hai, number save karo.",
+    "Video call start karo, sabko join karna hai.",
+    "Call ko speaker par daal do.",
+    "Ye number block kar do, spam calls aa rahe hain.",
+]
+
+HIEN_TRAIN_NAVIGATION = [
+    "Office jaane ka fastest route batao.",
+    "Traffic kaisa hai highway par abhi?",
+    "Nearest petrol pump kitni door hai?",
+    "Navigation start karo airport ke liye.",
+    "Rasta change karo, ye route bahut slow hai.",
+    "Kitna time lagega ghar pahunchne mein?",
+    "GPS location share karo mujhe.",
+]
+
+HIEN_TRAIN_SMART_HOME = [
+    "Lights off kar do bedroom ki.",
+    "AC ka temperature bees degree kar do.",
+    "Fan ki speed thodi badha do.",
+    "Front door ka camera check karo.",
+    "Geyser on kar do, nahane jaana hai.",
+    "Battery kitni bachi hai phone ki?",
+    "Wifi password kya hai, bata do.",
+]
+
+HIEN_TRAIN_GENERAL = [
+    "Nearby ek achha restaurant dhoondo.",
+    "Cricket match ka score kya hai abhi?",
+    "Kal ka petrol price kya hai?",
+    "Is movie ki rating kitni hai?",
+    "Amazon par order kahan tak pahuncha?",
+    "Delivery kab tak aayegi, track karo.",
+    "Timer laga do dus minute ka.",
+]
+
+HIEN_EVAL_CONVERSATIONAL = [
+    "Yaar, aaj office mein bahut kaam tha, thak gaya hoon.",
+    "Traffic itna zyada tha ki main ek ghanta late ho gaya.",
+    "Weekend pe hum log trip plan kar rahe hain hills ki taraf.",
+    "Kal raat wala match dekha tumne? Kitna close tha.",
+    "Mujhe lagta hai ye movie itni acchi nahi thi jitni suna tha.",
+    "Ghar aate waqt thoda sabzi le lena, khatam ho gayi hai.",
+    "Is hafte itni garmi hai ki AC ke bina reh nahi sakte.",
+    "College ke din yaad aate hain jab bhi ye gaana bajta hai.",
+    "Mera cousin next week Bangalore se aa raha hai milne.",
+    "Naye cafe mein filter coffee try ki, kaafi tasty thi.",
+    "Exam ka pressure itna hai ki neend hi nahi aa rahi.",
+    "Restaurant mein table book karna padega, weekend pe bhaari bheed hoti hai.",
+    "Office se nikalte nikalte already andhera ho gaya tha.",
+    "Is baar Diwali pe ghar jaake sabse milna hai.",
+    "Gym jaana start kiya hai, par consistency maintain karna mushkil hai.",
+]
+
+HIEN_EVAL_NEWS = [
+    "Government ne naye traffic rules ka elaan kiya hai is hafte.",
+    "Stock market aaj thodi girawat ke saath khula.",
+    "State mein ek naya expressway project shuru hone wala hai.",
+    "Health department ne monsoon se pehle ek advisory jaari ki hai.",
+    "Cricket board ne agli series ka schedule confirm kar diya.",
+    "Weather department ne is weekend heavy rainfall ka alert diya hai.",
+    "City mein pollution levels is hafte kaafi badh gaye hain.",
+    "Local administration ne water supply improve karne ka plan banaya hai.",
+    "University ne naye admission dates announce kar diye hain.",
+    "Officials ne kaha ki bridge repair agle mahine shuru hoga.",
+]
+
+HIEN_EVAL_QUESTION = [
+    "Station se agli train kab hai, pata hai kya?",
+    "Yahan se airport pahunchne mein kitna time lagega?",
+    "Tumhe pata hai ye shop Sunday ko khuli rehti hai ya nahi?",
+    "Aaj dinner mein kya banayein, koi idea hai?",
+    "Long weekend ke liye koi plan bana hai kya?",
+    "Tumne spare chaabi kahan rakhi thi?",
+    "College se ghar tak ka best route kaunsa hai?",
+    "Kitne log aa rahe hain kal dinner pe?",
+    "Ye app kaise use karte hain, samjha doge?",
+    "Kal subah kitne baje milna hai hum sab ko?",
+]
+
+HIEN_EVAL_INSTRUCTION = [
+    "Dusre signal ke baad left lo, phir seedha chalte raho.",
+    "Form fill karke reception pe jama kar dena.",
+    "Pehle paani ubaalo, phir chai patti daalna.",
+    "Repair start karne se pehle main power off kar dena.",
+    "Right wali stairs se second floor pe chale jaana.",
+    "Receipt sambhal ke rakhna, refund ke waqt kaam aayegi.",
+    "Gate pe ID card ready rakhna verification ke liye.",
+    "Signature kar ke last page mujhe wapas de dena.",
+]
+
+
+def build_hien():
+    items = []
+    train_idx = 0
+    eval_idx = 0
+
+    def add_train(text, category):
+        nonlocal train_idx
+        train_idx += 1
+        items.append({"id": f"hi-en-train-{train_idx:04d}", "text": text, "category": category, "split": "train"})
+
+    def add_eval(text, category):
+        nonlocal eval_idx
+        eval_idx += 1
+        items.append({"id": f"hi-en-eval-{eval_idx:04d}", "text": text, "category": category, "split": "eval"})
+
+    for category, sentences in [
+        ("alarm", HIEN_TRAIN_ALARM),
+        ("reminder", HIEN_TRAIN_REMINDER),
+        ("calendar", HIEN_TRAIN_CALENDAR),
+        ("weather", HIEN_TRAIN_WEATHER),
+        ("music", HIEN_TRAIN_MUSIC),
+        ("message", HIEN_TRAIN_MESSAGE),
+        ("call", HIEN_TRAIN_CALL),
+        ("navigation", HIEN_TRAIN_NAVIGATION),
+        ("smart_home", HIEN_TRAIN_SMART_HOME),
+        ("general", HIEN_TRAIN_GENERAL),
+    ]:
+        for t in sentences:
+            add_train(t, category)
+
+    for category, sentences in [
+        ("conversational", HIEN_EVAL_CONVERSATIONAL),
+        ("news", HIEN_EVAL_NEWS),
+        ("question", HIEN_EVAL_QUESTION),
+        ("instruction", HIEN_EVAL_INSTRUCTION),
+    ]:
+        for t in sentences:
+            add_eval(t, category)
+
+    return items
+
+
 def expand_carriers(carriers, cities, days, times, numbers):
     out = []
     for i, tmpl in enumerate(carriers):
@@ -522,14 +728,19 @@ def main():
                 HI_CARRIER_NUMBERS, HI_CITIES, HI_DAYS, HI_TIMES, HI_NUMBERS)
     ta = build("ta", TA_CONVERSATIONAL, TA_NEWS, TA_QUESTIONS, TA_INSTRUCTIONS,
                 TA_CARRIER_NUMBERS, TA_CITIES, TA_DAYS, TA_TIMES, TA_NUMBERS)
+    hien = build_hien()
 
     (HERE / "en-in.json").write_text(json.dumps(en, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (HERE / "hi.json").write_text(json.dumps(hi, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (HERE / "ta.json").write_text(json.dumps(ta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (HERE / "hi-en.json").write_text(json.dumps(hien, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     print(f"en-in.json: {len(en)} prompts")
     print(f"hi.json:    {len(hi)} prompts")
     print(f"ta.json:    {len(ta)} prompts")
+    n_train = sum(1 for p in hien if p["split"] == "train")
+    n_eval = sum(1 for p in hien if p["split"] == "eval")
+    print(f"hi-en.json: {len(hien)} prompts ({n_train} train, {n_eval} eval)")
 
 
 if __name__ == "__main__":

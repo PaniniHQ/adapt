@@ -12,6 +12,7 @@ const state = {
   project: localStorage.getItem("vs_project") || null,
   lang: localStorage.getItem("vs_lang") || "en-in",
   mode: "prompted", // prompted | custom
+  split: localStorage.getItem("vs_split") || "train", // only meaningful for languages with splits
   config: null,
   currentPrompt: null,
   customText: "",
@@ -305,6 +306,7 @@ async function renderStudio() {
   const stats = await api(`/api/stats?user=${encodeURIComponent(state.user)}&project=${encodeURIComponent(state.project)}`);
   const g = stats.global;
   const sc = stats.scope || { project_minutes: 0, project_clips: 0 };
+  state.lastScopeStats = sc;
 
   const stripWrap = document.createElement("div");
   stripWrap.className = "stat-strip";
@@ -336,6 +338,10 @@ async function renderStudio() {
       state.lang = l.code;
       localStorage.setItem("vs_lang", l.code);
       if (!l.enabled) state.mode = "custom";
+      if (l.splits && l.splits.length && !l.splits.includes(state.split)) {
+        state.split = l.splits[0];
+        localStorage.setItem("vs_split", state.split);
+      }
       state.currentPrompt = null;
       clearReview();
       render(); // full re-render so the chip highlight itself updates too
@@ -343,6 +349,46 @@ async function renderStudio() {
     langWrap.appendChild(chip);
   });
   card.appendChild(langWrap);
+
+  // split toggle (only for languages whose prompt bank is split into
+  // train/eval tracks with deliberately distinct vocabulary — recording
+  // goes into a physically separate folder per split from the start)
+  const curLang = state.config.languages.find((l) => l.code === state.lang);
+  if (curLang && curLang.splits && curLang.splits.length) {
+    const splitLabel = document.createElement("div");
+    splitLabel.className = "section-label";
+    splitLabel.textContent = "Split";
+    card.appendChild(splitLabel);
+
+    const splitWrap = document.createElement("div");
+    splitWrap.className = "mode-toggle";
+    const splitIcons = { train: "🏋️ Train (fine-tuning data)", eval: "🧪 Eval (held-out, don't reuse train text)" };
+    curLang.splits.forEach((s) => {
+      const chip = document.createElement("button");
+      chip.className = "chip" + (state.split === s ? " active" : "");
+      chip.textContent = splitIcons[s] || s;
+      chip.onclick = () => {
+        state.split = s;
+        localStorage.setItem("vs_split", s);
+        state.currentPrompt = null;
+        clearReview();
+        render();
+      };
+      splitWrap.appendChild(chip);
+    });
+    card.appendChild(splitWrap);
+
+    const sc = state.lastScopeStats;
+    if (sc && sc.by_lang_split_minutes) {
+      const trainM = sc.by_lang_split_minutes[`${state.lang}:train`] || 0;
+      const evalM = sc.by_lang_split_minutes[`${state.lang}:eval`] || 0;
+      const hint = document.createElement("div");
+      hint.className = "record-hint";
+      hint.style.marginTop = "8px";
+      hint.textContent = `Recorded so far — train: ${fmtMinutes(trainM)} min · eval: ${fmtMinutes(evalM)} min`;
+      card.appendChild(hint);
+    }
+  }
 
   // mode toggle
   const modeLabel = document.createElement("div");
@@ -387,7 +433,7 @@ async function renderStudioBody(card) {
 
   if (state.mode === "prompted") {
     if (!state.currentPrompt) {
-      const data = await api(`/api/prompt?user=${encodeURIComponent(state.user)}&project=${encodeURIComponent(state.project)}&lang=${encodeURIComponent(state.lang)}&mode=prompted`);
+      const data = await api(`/api/prompt?user=${encodeURIComponent(state.user)}&project=${encodeURIComponent(state.project)}&lang=${encodeURIComponent(state.lang)}&mode=prompted&split=${encodeURIComponent(state.split)}`);
       state.currentPrompt = data.prompt;
     }
     body.appendChild(renderPromptCard());
@@ -448,7 +494,7 @@ function renderCustomTextArea() {
   return wrap;
 }
 
-const BCP47 = { "en-in": "en-IN", hi: "hi-IN" };
+const BCP47 = { "en-in": "en-IN", hi: "hi-IN", "hi-en": "hi-IN" };
 function speakPreview(text, lang) {
   if (!("speechSynthesis" in window)) {
     toast("Speech preview isn't supported in this browser", true);
@@ -635,6 +681,7 @@ async function saveClip(durationMs, btnEl) {
       project: state.project,
       lang: state.lang,
       mode: state.mode,
+      split: state.split,
       promptText: text,
       durationMs: String(durationMs),
     });
