@@ -32,7 +32,7 @@ explores such personalizations using Moonshine models.
    default PyPI wheel targets CUDA 13 and this machine's GPU (GTX 1060,
    Pascal/sm_61) is otherwise dropped from PyTorch's newer prebuilt wheels;
    =cu126= still carries forward-compatible PTX for it. Once there's enough
-   personalization audio recorded (plan: record a *new* ~1h manifest, keep the
+   personalization audio recorded (plan: record a *new* 1h manifest, keep the
    =en-in= set above untouched as a held-out ~--eval-manifest~ for a clean
    before/after WER comparison), train with e.g.:
    #+begin_src shell
@@ -45,6 +45,30 @@ explores such personalizations using Moonshine models.
    #+end_src
    Then ~--export~ the result to ~.ort~ graphs so ~evaluate_asr.py~ can score it
    like any other moonshine model.
+4. The shipped LoRA recipe only adapts *decoder* self-attention — encoder
+   self-attention (the part that actually processes raw audio/accent) and
+   cross-attention both stay frozen, so it can reshape the decoder's
+   language-model prior but can't correct genuine acoustic mishearing.
+   ~train_lora_encoder.py~ (repo root) wraps the same recipe with an
+   ~--include-encoder~ flag that also LoRA-adapts encoder self-attention, so
+   decoder-only vs. decoder+encoder personalization can be compared on the
+   same data — this is the acoustic-vs-non-acoustic question from the intro,
+   made concrete. It reuses the packaged data loading / replay-mixing / eval
+   / save logic unchanged (see ~lora_encoder_adapter.py~ for the extended
+   adapter functions and why that's safe to splice in); only the LoRA-site
+   selection differs. Same flags as ~moonshine-voice lora~, e.g.:
+   #+begin_src shell
+   uv run train_lora_encoder.py \
+     --train-manifest path/to/new_manifest.jsonl \
+     --eval-manifest "data/generation/recordings/Abhinav Tushar/adapt/en-in/metadata.jsonl" \
+     --model moonshine-ai/moonshine-streaming-medium \
+     --include-encoder \
+     --output-dir lora_runs/lepisma-en-in-encoder \
+     --eval
+   #+end_src
+   ~--export~ is not handled by this wrapper — run
+   ~moonshine-voice lora --export --model lora_runs/.../adapted --output-dir ...~
+   directly, it needs no changes to pick up encoder weights.
 
 Here is the current performance of moonshine (all sizes, model language =en=)
 on voice data of @lepisma for around 5 mins of Indian English. =Size= is
@@ -98,6 +122,37 @@ variant exists here either), scored with the same Whisper normalizer as above.
 Whisper large-v3 beats the best Moonshine model (medium-streaming) by a wide
 margin on this dataset, but at a much larger model size and without
 Moonshine's on-device/streaming design goals.
+
+** Preliminary decoder-only vs. decoder+encoder LoRA result
+
+*Caveat up front:* this used only the existing 5 min en-in recording above
+(no dedicated personalization set recorded yet), split 75/25 into 81 train /
+28 eval clips (category-stratified). 69 clips (about 3.6 min) actually drove
+gradient updates after the dev/replay carve-out, and eval is 28 clips (261
+reference words) — at 20% WER that's roughly a ±5pp 95% CI. Single run,
+single seed. This is a pipeline check and a first directional read, not a
+result to design around.
+
+| Model                                    | WER on the 28-clip eval split | vs. baseline    |
+|-------------------------------------------+--------------------------------+------------------|
+| Baseline (medium-streaming, no fine-tune) |                         21.46% | —                |
+| Decoder-only LoRA (shipped recipe)        |                         18.35% | −3.1pp (≈14% rel) |
+| Decoder+encoder LoRA (~train_lora_encoder.py~) |                    12.36% | −9.1pp (≈42% rel) |
+
+Decoder+encoder won by a wide margin — roughly 3x the WER reduction of
+decoder-only, consistent with the frozen-cross-attention/encoder reasoning in
+item 4 above (a decoder-only adapter can reshape the LM prior but can't
+correct genuine mishearing). The 3.1pp decoder-only gain is close to the
+eval set's own noise band; the 9.1pp decoder+encoder gain is comfortably
+outside it, so the *direction* is more trustworthy than the exact numbers.
+
+Not a fully controlled comparison: decoder+encoder OOM'd at ~batch-size 8~ on
+the 6 GiB GTX 1060 (backprop through the encoder needs much more activation
+memory) and had to drop to ~batch-size 2~, so the two runs don't share
+optimization dynamics. Both runs also showed mild forgetting on the replay
+dev set (general-domain loss rose 0.1996→0.2159 decoder-only,
+0.2073→0.2278 decoder+encoder) — expected, and slightly worse for touching
+more parameters, not alarming at this scale.
 
 We want to figure out how much user personalization helps here. To do that we
 need to increase the sample size (both for training and evaluation), and also
