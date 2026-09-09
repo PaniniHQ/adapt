@@ -69,6 +69,15 @@ explores such personalizations using Moonshine models.
    ~--export~ is not handled by this wrapper — run
    ~moonshine-voice lora --export --model lora_runs/.../adapted --output-dir ...~
    directly, it needs no changes to pick up encoder weights.
+5. ~android/~ has a minimal Android demo app ("Adapt") that runs a fine-tuned
+   model live on-device: tap to record, see partial transcripts as you speak,
+   and keep the audio + transcript of each session for playback. Models are
+   user-managed rather than baked into the APK — add several named exports
+   from a picked folder or ~adb push~, switch between them from a dropdown,
+   and on a past recording re-run its saved audio through a different model
+   in the same streaming fashion a live session uses, to compare fine-tunes
+   against a fixed recording. See ~android/README.md~ for the file layout
+   and ~android/scripts/push_model.sh~.
 
 Here is the current performance of moonshine (all sizes, model language =en=)
 on voice data of @lepisma for around 5 mins of Indian English. =Size= is
