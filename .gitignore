@@ -174,3 +174,10 @@ poetry.toml
 pyrightconfig.json
 
 # End of https://www.toptal.com/developers/gitignore/api/python
+
+# LoRA training outputs: trained adapters/exports and audio caches, both
+# large and both fully reproducible from a train_lora_encoder.py /
+# run_sweep.py invocation -- see data/generation/.gitignore and
+# data/synthetic/.gitignore for the same policy on recorded/synthetic audio.
+/lora_runs/
+/lora_work/
