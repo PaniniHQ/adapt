@@ -1,30 +1,39 @@
 #!/usr/bin/env python3
-"""Train a Moonshine Streaming LoRA adapter, with an --include-encoder flag
-that extends the shipped decoder-only recipe (moonshine_voice.lora) to also
-adapt encoder self-attention -- the part of the model that actually
-processes raw audio/accent, which the packaged recipe leaves frozen (see
-lora_encoder_adapter.py for why that matters).
+"""Train a Moonshine Streaming LoRA adapter with selectable LoRA-site
+placement (--variant) and, by default, gradient checkpointing to fix the
+encoder-touching variants OOMing on this machine's 6 GiB GTX 1060 (see
+lora_encoder_adapter.py's docstring for the OOM root cause and README.org
+for the fix write-up).
 
 Same flags as `moonshine-voice lora` (reuses its argument parser), plus
---include-encoder. Splices lora_encoder_adapter's functions into
-moonshine_voice.lora.train before calling its own train_adapter(), so the
-data caching / replay mixing / eval / save logic is unchanged and only the
-LoRA-site selection differs. --export is not handled here -- run
-`moonshine-voice lora --export ...` directly, it needs no changes (it
-already exports whatever's in the saved model, encoder included).
+--variant and --encoder-bottom-n. Splices lora_encoder_adapter's functions
+into moonshine_voice.lora.train before calling its own train_adapter(), so
+the data caching / replay mixing / eval / save logic is unchanged and only
+the LoRA-site selection (and, optionally, gradient checkpointing) differs.
+--export is not handled here -- run `moonshine-voice lora --export ...`
+directly, it needs no changes (it already exports whatever's in the saved
+model, encoder included).
 
 Usage:
     uv run train_lora_encoder.py \\
         --train-manifest path/to/manifest.jsonl \\
         --eval-manifest path/to/eval.jsonl \\
+        --variant decoder \\
         --output-dir lora_runs/lepisma-en-in-decoder-only \\
         --eval
 
     uv run train_lora_encoder.py \\
         --train-manifest path/to/manifest.jsonl \\
         --eval-manifest path/to/eval.jsonl \\
-        --include-encoder \\
+        --variant decoder_encoder \\
         --output-dir lora_runs/lepisma-en-in-encoder \\
+        --eval
+
+    uv run train_lora_encoder.py \\
+        --train-manifest path/to/manifest.jsonl \\
+        --eval-manifest path/to/eval.jsonl \\
+        --variant encoder_bottom --encoder-bottom-n 2 \\
+        --output-dir lora_runs/lepisma-en-in-encoder-bottom2 \\
         --eval
 """
 
@@ -33,17 +42,36 @@ from __future__ import annotations
 import functools
 import sys
 
+import lora_encoder_adapter as ext
+
 
 def main(argv=None):
     from moonshine_voice.lora.__main__ import build_parser
 
     parser = build_parser()
     parser.add_argument(
-        "--include-encoder",
+        "--variant",
+        choices=ext.VARIANTS,
+        default="decoder",
+        help="which self-attention sites to LoRA-adapt: 'decoder' (shipped "
+        "recipe), 'decoder_encoder' (decoder + full encoder), or "
+        "'encoder_bottom' (only the bottom --encoder-bottom-n encoder "
+        "layers, decoder untouched -- the Euphonia-style arm)",
+    )
+    parser.add_argument(
+        "--encoder-bottom-n",
+        type=int,
+        default=2,
+        help="number of bottom encoder layers to adapt when "
+        "--variant=encoder_bottom (default: 2, matching Euphonia's "
+        "91%%-of-the-gain result)",
+    )
+    parser.add_argument(
+        "--no-gradient-checkpointing",
         action="store_true",
-        help="also LoRA-adapt encoder self-attention q/k/v (the acoustic "
-        "side), not just decoder self-attention. Cross-attention stays "
-        "frozen either way.",
+        help="disable gradient checkpointing (on by default -- trades ~20%% "
+        "more compute for much lower activation memory, needed for "
+        "decoder_encoder/encoder_bottom to avoid OOM on a 6 GiB GPU)",
     )
     args = parser.parse_args(argv)
 
@@ -64,18 +92,31 @@ def main(argv=None):
     if args.dataset is None and args.train_manifest is None:
         parser.error("one of --dataset or --train-manifest is required")
 
-    import lora_encoder_adapter as ext
+    import torch
+    from transformers import AutoProcessor, MoonshineStreamingForConditionalGeneration
+
     import moonshine_voice.lora.train as train_mod
 
-    train_mod.add_lora = functools.partial(ext.add_lora, include_encoder=args.include_encoder)
+    train_mod.add_lora = functools.partial(
+        ext.add_lora, variant=args.variant, encoder_bottom_n=args.encoder_bottom_n
+    )
     train_mod.adapter_state = ext.adapter_state
     train_mod.load_adapter_state = ext.load_adapter_state
     train_mod.merge_and_restore = ext.merge_and_restore
 
-    tag = "decoder+encoder" if args.include_encoder else "decoder-only"
-    print(f"LoRA sites: {tag}")
+    tag = args.variant
+    if args.variant == "encoder_bottom":
+        tag += f"(n={args.encoder_bottom_n})"
+    print(f"LoRA variant: {tag}")
 
-    train_mod.train_adapter(args)
+    device = train_mod._device(args.device)
+    print(f"loading {args.model} (gradient checkpointing: {not args.no_gradient_checkpointing})")
+    model = MoonshineStreamingForConditionalGeneration.from_pretrained(args.model).to(device)
+    if not args.no_gradient_checkpointing:
+        model.gradient_checkpointing_enable()
+    processor = AutoProcessor.from_pretrained(args.model)
+
+    train_mod.train_adapter(args, model=model, processor=processor)
     return 0
 
 

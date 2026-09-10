@@ -1,4 +1,4 @@
-"""Encoder-covering variant of moonshine_voice.lora.adapter.add_lora.
+"""Variant-selectable LoRA site placement for Moonshine Streaming.
 
 moonshine_voice.lora.adapter.add_lora only wraps decoder self-attention
 q/k/v in a LoRA adapter -- encoder self-attention (the part that actually
@@ -10,10 +10,17 @@ alone for the same reason the runtime recipe ships a decoder-only adapter."
 
 This module adds the same rank-r LoRA (shared per-layer down-projection,
 zero-initialized up-projection -- identical LoRALinear class, reused as-is)
-to encoder self-attention q/k/v too, so decoder-only vs decoder+encoder
-personalization can be compared on the same data. Cross-attention is still
-left alone (not asked for; also the most expensive site to touch per the
-original docstring).
+to encoder self-attention q/k/v too, under three selectable ``variant``s:
+
+- "decoder": the shipped recipe, decoder self-attention only (all layers).
+- "decoder_encoder": decoder (all layers) + encoder (all layers).
+- "encoder_bottom": ONLY the bottom ``encoder_bottom_n`` encoder layers,
+  decoder left untouched. This is the Euphonia-style arm: Google's
+  on-device disordered-speech personalization found fine-tuning just the
+  bottom few encoder layers recovers ~91% of the gain from fine-tuning the
+  whole encoder, with less overfitting risk on a small personal dataset.
+  See README.org's on-device-fine-tuning-research discussion for the
+  citation.
 
 Not meant to be imported by moonshine_voice itself -- see
 train_lora_encoder.py for how this gets spliced into the packaged training
@@ -32,14 +39,17 @@ from moonshine_voice.lora.adapter import (  # noqa: F401 -- re-exported for call
     freeze_backbone,
 )
 
-MODULES = ("decoder", "encoder")
+VARIANTS = ("decoder", "decoder_encoder", "encoder_bottom")
 
 
-def _add_lora_to_module(model, module_name, rank, alpha, gen):
-    """Wrap self-attn q/k/v of every layer in model.model.<module_name>."""
+def _add_lora_to_module(model, module_name, rank, alpha, gen, layer_indices=None):
+    """Wrap self-attn q/k/v of the given layers (default: all) of
+    model.model.<module_name>."""
     sites = {}
-    for i, layer in enumerate(getattr(model.model, module_name).layers):
-        attn = layer.self_attn
+    layers = getattr(model.model, module_name).layers
+    indices = range(len(layers)) if layer_indices is None else layer_indices
+    for i in indices:
+        attn = layers[i].self_attn
         bases = [getattr(attn, role) for role in QKV]
         down = nn.Linear(
             bases[0].in_features,
@@ -61,9 +71,8 @@ def _add_lora_to_module(model, module_name, rank, alpha, gen):
     return sites
 
 
-def add_lora(model, rank=8, alpha=None, seed=0, include_encoder=False):
-    """Decoder self-attention LoRA (matches the shipped recipe), plus
-    encoder self-attention when include_encoder=True.
+def add_lora(model, rank=8, alpha=None, seed=0, variant="decoder", encoder_bottom_n=2):
+    """LoRA-adapt the sites selected by ``variant`` (see module docstring).
 
     Returns a flat {(module, layer_idx): [q, k, v LoRALinear]} dict -- this
     shape is deliberate: moonshine_voice.lora.adapter.adapter_parameters and
@@ -71,12 +80,29 @@ def add_lora(model, rank=8, alpha=None, seed=0, include_encoder=False):
     group: ...`, so they work unmodified on this dict too (imported above,
     not reimplemented here).
     """
+    if variant not in VARIANTS:
+        raise ValueError(f"variant must be one of {VARIANTS}, got {variant!r}")
     alpha = float(rank if alpha is None else alpha)
     gen = torch.Generator(device="cpu").manual_seed(seed)
-    sites = {("decoder", i): g for i, g in _add_lora_to_module(model, "decoder", rank, alpha, gen).items()}
-    if include_encoder:
+    sites = {}
+    if variant in ("decoder", "decoder_encoder"):
+        sites.update(
+            {("decoder", i): g for i, g in _add_lora_to_module(model, "decoder", rank, alpha, gen).items()}
+        )
+    if variant == "decoder_encoder":
         sites.update(
             {("encoder", i): g for i, g in _add_lora_to_module(model, "encoder", rank, alpha, gen).items()}
+        )
+    if variant == "encoder_bottom":
+        n_layers = len(model.model.encoder.layers)
+        bottom = list(range(min(encoder_bottom_n, n_layers)))
+        sites.update(
+            {
+                ("encoder", i): g
+                for i, g in _add_lora_to_module(
+                    model, "encoder", rank, alpha, gen, layer_indices=bottom
+                ).items()
+            }
         )
     return sites
 
