@@ -49,26 +49,51 @@ explores such personalizations using Moonshine models.
    self-attention (the part that actually processes raw audio/accent) and
    cross-attention both stay frozen, so it can reshape the decoder's
    language-model prior but can't correct genuine acoustic mishearing.
-   ~train_lora_encoder.py~ (repo root) wraps the same recipe with an
-   ~--include-encoder~ flag that also LoRA-adapts encoder self-attention, so
-   decoder-only vs. decoder+encoder personalization can be compared on the
-   same data — this is the acoustic-vs-non-acoustic question from the intro,
-   made concrete. It reuses the packaged data loading / replay-mixing / eval
-   / save logic unchanged (see ~lora_encoder_adapter.py~ for the extended
-   adapter functions and why that's safe to splice in); only the LoRA-site
+   ~train_lora_encoder.py~ (repo root) wraps the same recipe with a
+   ~--variant~ flag selecting which self-attention sites get LoRA-adapted:
+   - ~decoder~ (default): the shipped recipe, decoder only.
+   - ~decoder_encoder~: decoder (all layers) + encoder (all layers).
+   - ~encoder_bottom~ (~--encoder-bottom-n~, default 2): *only* the bottom
+     N encoder layers, decoder untouched — the Euphonia-style arm (Google's
+     on-device disordered-speech personalization found fine-tuning just the
+     bottom 2 of 8 encoder layers recovers ~91% of the gain from
+     fine-tuning the whole encoder, with less overfitting risk on a small
+     personal dataset).
+   All three are comparable on the same data — this is the
+   acoustic-vs-non-acoustic question from the intro, made concrete. It
+   reuses the packaged data loading / replay-mixing / eval / save logic
+   unchanged (see ~lora_encoder_adapter.py~ for the extended adapter
+   functions and why that's safe to splice in); only the LoRA-site
    selection differs. Same flags as ~moonshine-voice lora~, e.g.:
    #+begin_src shell
    uv run train_lora_encoder.py \
      --train-manifest path/to/new_manifest.jsonl \
      --eval-manifest "data/generation/recordings/Abhinav Tushar/adapt/en-in/metadata.jsonl" \
      --model moonshine-ai/moonshine-streaming-medium \
-     --include-encoder \
+     --variant decoder_encoder \
      --output-dir lora_runs/lepisma-en-in-encoder \
      --eval
    #+end_src
    ~--export~ is not handled by this wrapper — run
    ~moonshine-voice lora --export --model lora_runs/.../adapted --output-dir ...~
    directly, it needs no changes to pick up encoder weights.
+
+   *OOM on this machine's 6 GiB GTX 1060*: touching the encoder means
+   gradients must backprop through the whole rest of the network (frozen or
+   not — autograd still has to hold those activations), which is much more
+   memory-hungry than decoder-only and used to OOM at the default
+   batch-size 8 (see the ~batch-size 2~ workarounds in the results below).
+   ~train_lora_encoder.py~ now enables gradient checkpointing by default
+   (Moonshine's encoder/decoder layers already inherit transformers'
+   ~GradientCheckpointingLayer~, so this needed no changes to the model —
+   just calling ~model.gradient_checkpointing_enable()~ before training,
+   and it's a no-op automatically during ~--eval~'s ~generate()~ calls
+   since checkpointing only engages in ~model.train()~ mode). Confirmed
+   correct on CPU across all three variants (loss backward reaches every
+   adapter parameter; ~generate()~ still works post-training) — see
+   ~experiments/README.md~ for the from-OOM-to-working writeup and whether
+   it let batch-size 8 fit on GPU. Pass ~--no-gradient-checkpointing~ to
+   turn it off (faster per-step, more memory) if you're on a bigger GPU.
 5. ~android/~ has a minimal Android demo app ("Adapt") that runs a fine-tuned
    model live on-device: tap to record, see partial transcripts as you speak,
    and keep the audio + transcript of each session for playback. Models are
@@ -78,6 +103,23 @@ explores such personalizations using Moonshine models.
    in the same streaming fashion a live session uses, to compare fine-tunes
    against a fixed recording. See ~android/README.md~ for the file layout
    and ~android/scripts/push_model.sh~.
+6. Recording is the real bottleneck for personalization data, so
+   ~data/synthetic/~ clones the recorded voice (Chatterbox TTS) and
+   synthesizes new text in a news/internet register — deliberately
+   different from the real recordings' conversational register, so the
+   real recordings can stay reserved as held-out eval instead of being
+   split into train/eval. Its own isolated ~uv~ project (Chatterbox pins an
+   older ~torch~ than this repo's LoRA training needs); see
+   ~data/synthetic/README.md~ for the method, the Chatterbox-vs-XTTS-v2
+   pick, and how to reuse it for a different voice/language/domain.
+7. ~experiments/run_sweep.py~ runs the data-scaling x LoRA-variant sweep
+   (tiny/medium x decoder/decoder_encoder/encoder_bottom x 5-60 minutes of
+   synthetic training data, eval'd against the real held-out en-in
+   recordings) as a resumable batch of subprocesses, logging status/results
+   to ~experiments/sweep_log.jsonl~ and redrawing ~experiments/plot.png~
+   after every run so progress is visible without waiting for the whole
+   sweep. See ~experiments/README.md~ for how to read it mid-run and the
+   findings once it's done.
 
 Here is the current performance of moonshine (all sizes, model language =en=)
 on voice data of @lepisma for around 5 mins of Indian English. =Size= is
