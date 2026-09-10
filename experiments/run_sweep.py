@@ -166,11 +166,12 @@ def looks_like_oom(log_file: Path) -> bool:
     return "CUDA out of memory" in text or "OutOfMemoryError" in text
 
 
-def build_plan() -> list[tuple[str, str, int]]:
+def build_plan(variants: list[str] | None = None) -> list[tuple[str, str, int]]:
+    variants = variants if variants is not None else VARIANTS
     return [
         (model, variant, minutes)
         for minutes in TRAIN_MINUTES
-        for variant in VARIANTS
+        for variant in variants
         for model in MODEL_ORDER
     ]
 
@@ -248,8 +249,15 @@ def main():
         "avoid OOM on this project's usual 6 GiB card -- skip it on a GPU with "
         "real VRAM headroom to save ~20-30%% compute)",
     )
+    ap.add_argument(
+        "--variants", type=str, default=None,
+        help=f"comma-separated subset of variants to run this invocation "
+        f"(default: all of {','.join(VARIANTS)}). Doesn't touch already-'done' "
+        "rows either way; just narrows what this pass attempts.",
+    )
     args = ap.parse_args()
     batch_sizes = batch_size_ladder(args.batch_size)
+    variants = args.variants.split(",") if args.variants else None
 
     if args.status:
         print_status()
@@ -260,8 +268,8 @@ def main():
             f"{TRAIN_MANIFEST} not found -- generate it first, see data/synthetic/README.md"
         )
 
-    plan = build_plan()
-    print(f"{len(plan)} experiments planned ({len(MODEL_ORDER)} models x {len(VARIANTS)} variants x {len(TRAIN_MINUTES)} sizes)")
+    plan = build_plan(variants)
+    print(f"{len(plan)} experiments planned ({len(MODEL_ORDER)} models x {len(variants or VARIANTS)} variants x {len(TRAIN_MINUTES)} sizes)")
 
     if args.dry_run:
         for model, variant, minutes in plan:
