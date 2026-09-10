@@ -32,6 +32,7 @@ case "$cmd" in
             --exclude .venv --exclude .git --exclude lora_work --exclude lora_runs \
             --exclude __pycache__ --exclude '*.egg-info' \
             --exclude data/synthetic/.venv \
+            --exclude android \
             ./ "$REMOTE:$REMOTE_DIR/"
         ;;
     pull)
