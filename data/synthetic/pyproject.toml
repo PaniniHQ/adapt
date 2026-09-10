@@ -1,0 +1,19 @@
+[project]
+name = "adapt-synthetic-data"
+version = "0.1.0"
+description = "Voice-cloned synthetic training data generation (Chatterbox TTS)"
+readme = "README.md"
+requires-python = "==3.11.*"
+dependencies = [
+    "torch==2.6.0",
+    "chatterbox-tts>=0.1.7",
+    "setuptools",
+]
+
+# Isolated from the main project's pyproject.toml on purpose: chatterbox-tts
+# pins torch==2.6.0 exactly, which conflicts with the main project's newer
+# cu126 torch pin used for LoRA training. This is its own uv project so the
+# two never fight over one .venv. Run everything here with
+# `uv run --project data/synthetic ...` from the repo root, or `cd` in first.
+[[tool.uv.index]]
+url = "https://download.pytorch.org/whl/cu126"
