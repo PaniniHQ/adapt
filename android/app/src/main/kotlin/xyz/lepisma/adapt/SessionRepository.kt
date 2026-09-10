@@ -17,13 +17,20 @@ class SessionRepository(context: Context) {
         return File(dir, "audio.wav")
     }
 
-    fun save(id: String, startedAtMillis: Long, durationMs: Long, transcript: String, audioFile: File): Session {
+    fun save(
+        id: String,
+        startedAtMillis: Long,
+        durationMs: Long,
+        transcript: String,
+        audioFile: File,
+        modelName: String = "",
+    ): Session {
         val dir = File(root, id).apply { mkdirs() }
         File(dir, "transcript.txt").writeText(transcript)
         File(dir, "meta.properties").writeText(
-            "startedAtMillis=$startedAtMillis\ndurationMs=$durationMs\n"
+            "startedAtMillis=$startedAtMillis\ndurationMs=$durationMs\nmodelName=$modelName\n"
         )
-        return Session(id, startedAtMillis, durationMs, transcript, audioFile)
+        return Session(id, startedAtMillis, durationMs, transcript, audioFile, modelName)
     }
 
     fun list(): List<Session> {
@@ -48,6 +55,7 @@ class SessionRepository(context: Context) {
 
         val startedAt = meta["startedAtMillis"]?.toLongOrNull() ?: return null
         val duration = meta["durationMs"]?.toLongOrNull() ?: 0L
-        return Session(dir.name, startedAt, duration, transcriptFile.readText(), audio)
+        val modelName = meta["modelName"] ?: ""
+        return Session(dir.name, startedAt, duration, transcriptFile.readText(), audio, modelName)
     }
 }

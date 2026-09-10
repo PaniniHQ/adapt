@@ -187,6 +187,10 @@ private fun ModelRow(
     onRename: () -> Unit,
     onDelete: () -> Unit,
 ) {
+    val sizeLabel = remember(model.id) {
+        val bytes = model.dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+        formatBytes(bytes)
+    }
     Card(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onSetActive),
         shape = RoundedCornerShape(16.dp),
@@ -220,7 +224,7 @@ private fun ModelRow(
                     }
                 }
                 Text(
-                    ModelRepository.archLabel(model.arch) + " streaming",
+                    ModelRepository.archLabel(model.arch) + " streaming · " + sizeLabel,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

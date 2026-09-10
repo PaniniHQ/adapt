@@ -39,9 +39,15 @@ produces (see `../README.org`), after quantizing the `.onnx` graphs to
 `.ort` with `quantize-streaming-model.sh` from the moonshine repo:
 
 ```
-frontend.ort  encoder.ort  adapter.ort  cross_kv.ort  decoder_kv.ort
+encoder.ort  adapter.ort  cross_kv.ort  decoder_kv.ort
 streaming_config.json  tokenizer.bin
 ```
+
+plus the frontend graph, in whichever shape quantizing produced —
+`quantize-streaming-model.sh`'s own weight-splitting step (see
+`split-model-weights.py` in the moonshine repo) currently emits
+`frontend.model.ort` + `frontend.weights.ort` rather than a single
+`frontend.ort`; the app accepts either shape.
 
 If you'd rather skip the folder picker, `adb push` works too — each
 subfolder under the app's `models/` directory that has the full file set
@@ -54,18 +60,31 @@ shows up as a model, named after the folder (until renamed in-app):
 ## What it does
 
 - **Record**: tap to start listening, see the transcript fill in live
-  (including the in-progress partial line), tap again to stop. A dropdown
-  at the top switches between models you've added.
+  (including the in-progress partial line), tap again to stop. The
+  transcript stays on screen after stopping (it's saved, not cleared) —
+  tap the mic again to start a fresh recording. A dropdown at the top
+  switches between models you've added.
 - Stopping a recording saves the audio (`audio.wav`) and transcript
-  (`transcript.txt`) under the app's private storage.
-- **History**: past recordings with playback and delete. Each recording also
-  has a "try another model" control that re-runs its saved audio through a
-  different model — in the same live/streaming mode as a real recording
-  (chunked through `start()`/`addAudio()`/`stop()`, not the one-shot batch
-  API), so you can judge a fine-tune against a fixed recording exactly the
-  way it would sound live.
+  (`transcript.txt`) under the app's private storage, tagged with which
+  model made it.
+- **Compare two models**: an opt-in switch on Record runs a second model
+  live on the same mic audio, in its own labeled panel next to the main
+  transcript — for judging two fine-tunes against each other on one take
+  rather than two separate recordings. Off by default and disabled while
+  recording: running two models sequentially on every audio chunk is
+  slower and more memory-hungry than normal single-model capture, so it
+  always ships with a warning and is never the default path.
+- **History**: past recordings with playback and delete, each labeled with
+  the model that transcribed it. Each recording also has a "try another
+  model" control that re-runs its saved audio through a different model —
+  in the same live/streaming mode as a real recording (chunked through
+  `start()`/`addAudio()`/`stop()`, not the one-shot batch API), so you can
+  judge a fine-tune against a fixed recording exactly the way it would
+  sound live.
 - **Models**: add (from a folder), rename, delete, and see which model is
-  active.
+  active, its architecture, and its on-disk size.
+- **About**: a short in-app explainer for what the project is and where
+  its models come from — there's otherwise nothing in the UI that says so.
 
 Everything else — accounts, cloud sync, exporting alternate transcripts — is
 intentionally left out.

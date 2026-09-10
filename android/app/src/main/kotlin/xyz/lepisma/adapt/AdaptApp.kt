@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -26,6 +27,7 @@ private sealed interface Screen {
     data object Record : Screen
     data object History : Screen
     data object Models : Screen
+    data object About : Screen
     data class Detail(val session: Session) : Screen
 }
 
@@ -48,6 +50,7 @@ fun AdaptApp(
                             Screen.Record -> "Adapt"
                             Screen.History -> "Past sessions"
                             Screen.Models -> "Models"
+                            Screen.About -> "About Adapt"
                             is Screen.Detail -> formatTimestamp(s.session.startedAtMillis)
                         }
                     )
@@ -63,6 +66,9 @@ fun AdaptApp(
                 },
                 actions = {
                     if (screen == Screen.Record) {
+                        IconButton(onClick = { screen = Screen.About }) {
+                            Icon(Icons.Filled.Info, contentDescription = "About")
+                        }
                         IconButton(onClick = { screen = Screen.Models }) {
                             Icon(Icons.Filled.Tune, contentDescription = "Models")
                         }
@@ -101,6 +107,7 @@ fun AdaptApp(
                     modifier = Modifier.padding(innerPadding),
                     controller = controller,
                 )
+                Screen.About -> AboutScreen(modifier = Modifier.padding(innerPadding))
                 is Screen.Detail -> SessionDetailScreen(
                     modifier = Modifier.padding(innerPadding),
                     controller = controller,

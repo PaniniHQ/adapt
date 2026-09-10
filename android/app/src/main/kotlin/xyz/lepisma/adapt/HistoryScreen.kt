@@ -103,6 +103,13 @@ private fun SessionCard(session: Session, onClick: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            if (session.modelName.isNotBlank()) {
+                Text(
+                    session.modelName,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
             Spacer(Modifier.height(6.dp))
             Text(
                 session.transcript.ifBlank { "(no speech detected)" },
@@ -161,11 +168,20 @@ fun SessionDetailScreen(
                 )
             }
             Spacer(Modifier.width(16.dp))
-            Text(
-                "Recording · " + formatDuration(session.durationMs),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
+            Column {
+                Text(
+                    "Recording · " + formatDuration(session.durationMs),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+                if (session.modelName.isNotBlank()) {
+                    Text(
+                        "Transcribed with " + session.modelName,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
         }
 
         Spacer(Modifier.height(20.dp))

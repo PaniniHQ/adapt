@@ -9,4 +9,8 @@ data class Session(
     val durationMs: Long,
     val transcript: String,
     val audioFile: File,
+    /** Display name of the model active when this was recorded, so a later
+     *  "try another model" comparison has something to compare against.
+     *  Blank for sessions saved before this was tracked. */
+    val modelName: String = "",
 )

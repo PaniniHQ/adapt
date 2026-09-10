@@ -60,6 +60,25 @@ class TranscriberController(context: Context) {
         private set
     val finalizedLines = mutableStateListOf<String>()
 
+    // Second, independent Transcriber for live side-by-side comparison (see
+    // ModelReplayer, which already established that this binding supports
+    // more than one instance at once). Off by default: running two models on
+    // one audio stream, one addAudio() call after the other on the capture
+    // thread, is strictly slower than a single model and not representative
+    // of normal transcription latency -- the UI gates this behind an
+    // explicit switch and a warning, never the default path.
+    private val compareTranscriber = Transcriber()
+
+    var compareEnabled by mutableStateOf(false)
+        private set
+    var compareModel by mutableStateOf<ModelEntry?>(null)
+        private set
+    var compareModelState by mutableStateOf<ModelState>(ModelState.Missing)
+        private set
+    var comparePartialText by mutableStateOf("")
+        private set
+    val compareFinalizedLines = mutableStateListOf<String>()
+
     @Volatile private var captureThread: Thread? = null
     @Volatile private var stopRequested = false
 
@@ -71,10 +90,13 @@ class TranscriberController(context: Context) {
     // pending UI update.
     private val linesInternal = mutableListOf<String>()
     private var partialInternal = ""
+    private val compareLinesInternal = mutableListOf<String>()
+    private var comparePartialInternal = ""
     private var onSessionSaved: ((Session) -> Unit)? = null
 
     init {
         transcriber.addListener { event -> onTranscriptEvent(event) }
+        compareTranscriber.addListener { event -> onCompareTranscriptEvent(event) }
     }
 
     /**
@@ -174,6 +196,7 @@ class TranscriberController(context: Context) {
         if (isRecording) return
         val entry = availableModels.find { it.id == id } ?: return
         val wasActive = activeModel?.id == id
+        val wasCompare = compareModel?.id == id
         modelRepository.delete(entry)
         availableModels = modelRepository.list()
         if (wasActive) {
@@ -186,6 +209,49 @@ class TranscriberController(context: Context) {
                 modelState = ModelState.Missing
             }
         }
+        if (wasCompare) {
+            if (compareTranscriber.isLoaded) compareTranscriber.close()
+            compareModel = null
+            compareModelState = ModelState.Missing
+        }
+    }
+
+    /**
+     * Turns live two-model comparison on/off (see [pickCompareModel]). No-op
+     * while recording. Turning it off releases the second model so it isn't
+     * sitting loaded in memory for no reason.
+     */
+    fun enableCompare(enabled: Boolean) {
+        if (isRecording || enabled == compareEnabled) return
+        if (!enabled) {
+            if (compareTranscriber.isLoaded) compareTranscriber.close()
+            compareModel = null
+            compareModelState = ModelState.Missing
+        }
+        compareEnabled = enabled
+    }
+
+    /**
+     * Loads [entry] into the second transcriber used for live comparison.
+     * Independent of the main [activeModel]/[switchModel] so comparing
+     * doesn't disturb normal single-model use. No-op while recording.
+     */
+    fun pickCompareModel(entry: ModelEntry) {
+        if (isRecording) return
+        if (entry.id == compareModel?.id && compareModelState == ModelState.Ready) return
+        compareModelState = ModelState.Loading
+        Thread({
+            try {
+                if (compareTranscriber.isLoaded) compareTranscriber.close()
+                compareTranscriber.loadFromFiles(entry.dir.absolutePath, entry.arch)
+                postMain {
+                    compareModel = entry
+                    compareModelState = ModelState.Ready
+                }
+            } catch (e: Exception) {
+                postMain { compareModelState = ModelState.Error(e.message ?: "failed to load model") }
+            }
+        }, "adapt-compare-model-load").start()
     }
 
     /** Loads [entry] into the shared transcriber and posts the resulting state. Blocking; call off the main thread. */
@@ -214,14 +280,19 @@ class TranscriberController(context: Context) {
         finalizedLines.clear()
         linesInternal.clear()
         partialInternal = ""
+        comparePartialText = ""
+        compareFinalizedLines.clear()
+        compareLinesInternal.clear()
+        comparePartialInternal = ""
         recordingElapsedMs = 0L
         stopRequested = false
 
         val sessionId = UUID.randomUUID().toString()
         val startedAt = System.currentTimeMillis()
         val audioFile = sessions.newAudioTarget(sessionId)
+        val modelName = activeModel?.name ?: ""
 
-        val thread = Thread({ captureLoop(sessionId, startedAt, audioFile) }, "adapt-mic-capture")
+        val thread = Thread({ captureLoop(sessionId, startedAt, audioFile, modelName) }, "adapt-mic-capture")
         captureThread = thread
         thread.start()
     }
@@ -237,10 +308,11 @@ class TranscriberController(context: Context) {
         stopRequested = true
         captureThread?.join(500)
         transcriber.close()
+        if (compareTranscriber.isLoaded) compareTranscriber.close()
     }
 
     @SuppressLint("MissingPermission") // caller (MainActivity) checks RECORD_AUDIO before calling startRecording()
-    private fun captureLoop(sessionId: String, startedAt: Long, audioFile: File) {
+    private fun captureLoop(sessionId: String, startedAt: Long, audioFile: File, modelName: String) {
         val minBuffer = AudioRecord.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
         val bufferSize = maxOf(minBuffer, CHUNK_SAMPLES * 4)
         val audioRecord = AudioRecord(
@@ -254,10 +326,14 @@ class TranscriberController(context: Context) {
         val shortBuffer = ShortArray(CHUNK_SAMPLES)
         val floatBuffer = FloatArray(CHUNK_SAMPLES)
         var samplesCaptured = 0L
+        // Frozen for the whole recording: toggling compare mode is disabled
+        // while isRecording anyway, so this can't change mid-capture.
+        val useCompare = compareEnabled && compareTranscriber.isLoaded
 
         try {
             audioRecord.startRecording()
             transcriber.start()
+            if (useCompare) compareTranscriber.start()
 
             while (!stopRequested) {
                 val read = audioRecord.read(shortBuffer, 0, shortBuffer.size)
@@ -267,12 +343,18 @@ class TranscriberController(context: Context) {
                     floatBuffer[i] = shortBuffer[i] / 32768f
                 }
                 transcriber.addAudio(floatBuffer.copyOf(read), SAMPLE_RATE)
+                // Sequential, on purpose: running a second model's inference
+                // here is what makes comparison mode slower than normal
+                // capture (see the warning shown next to its toggle) -- it's
+                // never on by default.
+                if (useCompare) compareTranscriber.addAudio(floatBuffer.copyOf(read), SAMPLE_RATE)
                 samplesCaptured += read
                 val elapsed = samplesCaptured * 1000 / SAMPLE_RATE
                 postMain { recordingElapsedMs = elapsed }
             }
 
             transcriber.stop()
+            if (useCompare) compareTranscriber.stop()
         } finally {
             audioRecord.stop()
             audioRecord.release()
@@ -281,12 +363,14 @@ class TranscriberController(context: Context) {
 
         val transcript = (linesInternal + partialInternal).filter { it.isNotBlank() }.joinToString("\n")
         val durationMs = samplesCaptured * 1000 / SAMPLE_RATE
-        val session = sessions.save(sessionId, startedAt, durationMs, transcript, audioFile)
+        val session = sessions.save(sessionId, startedAt, durationMs, transcript, audioFile, modelName)
 
         postMain {
             isRecording = false
-            partialText = ""
-            finalizedLines.clear()
+            // Leave partialText/finalizedLines as they are: this is the record
+            // screen's only view of what was just said, and it stays visible
+            // (nothing here navigates away) until the next startRecording()
+            // clears it.
             onSessionSaved?.invoke(session)
             onSessionSaved = null
         }
@@ -309,6 +393,29 @@ class TranscriberController(context: Context) {
                 postMain {
                     if (text.isNotEmpty()) finalizedLines.add(text)
                     partialText = ""
+                }
+            }
+            else -> Unit
+        }
+    }
+
+    private fun onCompareTranscriptEvent(event: TranscriptEvent) {
+        when (event) {
+            is TranscriptEvent.LineTextChanged -> {
+                if (!event.line.isComplete) {
+                    comparePartialInternal = event.line.text ?: ""
+                    postMain { comparePartialText = comparePartialInternal }
+                }
+            }
+            is TranscriptEvent.LineCompleted -> {
+                val text = event.line.text?.trim().orEmpty()
+                if (text.isNotEmpty()) {
+                    compareLinesInternal.add(text)
+                }
+                comparePartialInternal = ""
+                postMain {
+                    if (text.isNotEmpty()) compareFinalizedLines.add(text)
+                    comparePartialText = ""
                 }
             }
             else -> Unit

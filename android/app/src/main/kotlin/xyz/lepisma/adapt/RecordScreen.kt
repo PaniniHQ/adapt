@@ -34,6 +34,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -165,6 +166,9 @@ private fun ReadyRecordUi(
     val isRecording = controller.isRecording
     val partialText = controller.partialText
     val elapsedMs = controller.recordingElapsedMs
+    val compareEnabled = controller.compareEnabled
+    val hasContent = controller.finalizedLines.isNotEmpty() || partialText.isNotEmpty() ||
+        controller.compareFinalizedLines.isNotEmpty() || controller.comparePartialText.isNotEmpty()
 
     Column(modifier = Modifier.fillMaxSize()) {
         ModelSwitcher(
@@ -176,15 +180,50 @@ private fun ReadyRecordUi(
             onOpenModels = onOpenModels,
         )
 
-        LiveTranscriptPanel(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 12.dp),
-            lines = controller.finalizedLines,
-            partialText = partialText,
-            isActive = isRecording,
-        )
+        if (controller.availableModels.size >= 2) {
+            CompareModeRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp),
+                controller = controller,
+                enabled = !isRecording,
+            )
+        }
+
+        if (compareEnabled) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
+            ) {
+                LabeledTranscriptPanel(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    label = controller.activeModel?.name ?: "Model A",
+                    lines = controller.finalizedLines,
+                    partialText = partialText,
+                    isActive = isRecording,
+                )
+                Spacer(Modifier.height(10.dp))
+                LabeledTranscriptPanel(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    label = controller.compareModel?.name ?: "Pick a second model above",
+                    lines = controller.compareFinalizedLines,
+                    partialText = controller.comparePartialText,
+                    isActive = isRecording && controller.compareModelState == ModelState.Ready,
+                )
+            }
+        } else {
+            LiveTranscriptPanel(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                lines = controller.finalizedLines,
+                partialText = partialText,
+                isActive = isRecording,
+            )
+        }
 
         Column(
             modifier = Modifier
@@ -196,6 +235,7 @@ private fun ReadyRecordUi(
                 text = when {
                     !hasAudioPermission -> "Microphone access needed"
                     isRecording -> formatDuration(elapsedMs)
+                    hasContent -> "Saved · tap to record again"
                     else -> "Tap to start listening"
                 },
                 style = MaterialTheme.typography.titleMedium,
@@ -212,6 +252,115 @@ private fun ReadyRecordUi(
                     }
                 },
             )
+        }
+    }
+}
+
+@Composable
+private fun LabeledTranscriptPanel(
+    modifier: Modifier = Modifier,
+    label: String,
+    lines: List<String>,
+    partialText: String,
+    isActive: Boolean,
+) {
+    Column(modifier = modifier) {
+        Text(
+            label,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(bottom = 4.dp),
+        )
+        LiveTranscriptPanel(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            lines = lines,
+            partialText = partialText,
+            isActive = isActive,
+        )
+    }
+}
+
+/**
+ * Opt-in live A/B: runs a second model on the same mic audio as it's
+ * captured, so two fine-tunes can be judged on one take instead of guessing
+ * from two separate recordings. Off by default and disabled while recording
+ * (like [ModelSwitcher]) — see [TranscriberController.captureLoop] for why
+ * this is strictly slower than normal single-model capture, which is also
+ * why it's never the default and always shown with the warning below.
+ */
+@Composable
+private fun CompareModeRow(
+    modifier: Modifier = Modifier,
+    controller: TranscriberController,
+    enabled: Boolean,
+) {
+    val compareEnabled = controller.compareEnabled
+
+    Column(modifier = modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "Compare two models",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            Switch(
+                checked = compareEnabled,
+                onCheckedChange = { controller.enableCompare(it) },
+                enabled = enabled,
+            )
+        }
+        if (compareEnabled) {
+            Spacer(Modifier.height(4.dp))
+            ComparePicker(controller = controller, enabled = enabled)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "Runs a second model live on the same audio. Slower and " +
+                    "more memory-hungry than normal use — the timing here " +
+                    "isn't representative of real transcription speed.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ComparePicker(controller: TranscriberController, enabled: Boolean) {
+    var expanded by remember { mutableStateOf(false) }
+    val models = controller.availableModels
+    val selected = controller.compareModel
+    val state = controller.compareModelState
+
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box {
+            TextButton(onClick = { if (enabled) expanded = true }, enabled = enabled) {
+                Text(selected?.name ?: "Choose second model")
+                Spacer(Modifier.width(4.dp))
+                Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
+            }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                models.forEach { model ->
+                    DropdownMenuItem(
+                        text = { Text(model.name) },
+                        onClick = {
+                            expanded = false
+                            controller.pickCompareModel(model)
+                        },
+                    )
+                }
+            }
+        }
+        when (state) {
+            ModelState.Loading -> {
+                Spacer(Modifier.width(8.dp))
+                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+            }
+            is ModelState.Error -> {
+                Spacer(Modifier.width(8.dp))
+                Text(state.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
+            else -> Unit
         }
     }
 }
