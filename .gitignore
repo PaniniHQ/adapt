@@ -181,3 +181,4 @@ pyrightconfig.json
 # data/synthetic/.gitignore for the same policy on recorded/synthetic audio.
 /lora_runs/
 /lora_work/
+.envrc

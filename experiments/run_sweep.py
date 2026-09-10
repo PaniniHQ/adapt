@@ -76,7 +76,26 @@ OUT_ROOT = REPO_ROOT / "lora_runs/sweep"
 LOG_PATH = HERE / "sweep_log.jsonl"
 PLOT_PATH = HERE / "plot.png"
 
-BATCH_SIZES = [8, 4, 2, 1]
+DEFAULT_BATCH_SIZE = 8
+
+
+# Batch-size ladder, halved on OOM down to 1. The starting point (8) is
+# the packaged default, sized for this project's usual 6 GiB Pascal card
+# where gradient checkpointing is also on by default (see
+# train_lora_encoder.py). Both are overridable on the command line --
+# checkpointing trades ~20-30% more compute for lower activation memory,
+# not worth paying on a GPU with real VRAM headroom (e.g. a rented 24 GiB
+# Ampere+ card), so a vast.ai run would typically pass --batch-size 32
+# --no-gradient-checkpointing.
+def batch_size_ladder(start: int) -> list[int]:
+    sizes = []
+    bs = start
+    while bs >= 1:
+        sizes.append(bs)
+        if bs == 1:
+            break
+        bs //= 2
+    return sizes
 
 
 def run_id(model_size: str, variant: str, minutes: int) -> str:
@@ -108,7 +127,9 @@ def append_log(row: dict) -> None:
         f.write(json.dumps(row) + "\n")
 
 
-def run_one(model_size: str, variant: str, minutes: int, batch_size: int) -> tuple[int, float, Path, Path]:
+def run_one(
+    model_size: str, variant: str, minutes: int, batch_size: int, no_checkpointing: bool
+) -> tuple[int, float, Path, Path]:
     rid = run_id(model_size, variant, minutes)
     out_dir = OUT_ROOT / rid
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -128,6 +149,8 @@ def run_one(model_size: str, variant: str, minutes: int, batch_size: int) -> tup
     ]
     if variant == "encoder_bottom":
         cmd += ["--encoder-bottom-n", str(ENCODER_BOTTOM_N)]
+    if no_checkpointing:
+        cmd += ["--no-gradient-checkpointing"]
     log_file = out_dir / "run.log"
     started = time.time()
     with open(log_file, "w") as lf:
@@ -213,7 +236,20 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true", help="print the plan and exit")
     ap.add_argument("--status", action="store_true", help="print current progress and exit (no runs, no plot)")
+    ap.add_argument(
+        "--batch-size", type=int, default=DEFAULT_BATCH_SIZE,
+        help=f"starting batch size, halved on OOM down to 1 (default {DEFAULT_BATCH_SIZE}, "
+        "sized for a 6 GiB Pascal card -- pass something like 32 on a rented "
+        "24 GiB+ Ampere/Ada card for much faster runs)",
+    )
+    ap.add_argument(
+        "--no-gradient-checkpointing", action="store_true",
+        help="disable gradient checkpointing for every run (default: on, needed to "
+        "avoid OOM on this project's usual 6 GiB card -- skip it on a GPU with "
+        "real VRAM headroom to save ~20-30%% compute)",
+    )
     args = ap.parse_args()
+    batch_sizes = batch_size_ladder(args.batch_size)
 
     if args.status:
         print_status()
@@ -240,13 +276,15 @@ def main():
             continue
 
         print(f"=== {rid} ===")
-        for batch_size in BATCH_SIZES:
+        for batch_size in batch_sizes:
             append_log({
                 "run_id": rid, "model": model, "variant": variant,
                 "train_minutes": minutes, "status": "running",
                 "batch_size": batch_size, "ts": time.time(),
             })
-            code, elapsed, summary_path, log_file = run_one(model, variant, minutes, batch_size)
+            code, elapsed, summary_path, log_file = run_one(
+                model, variant, minutes, batch_size, args.no_gradient_checkpointing
+            )
             if code == 0 and summary_path.exists():
                 summary = json.loads(summary_path.read_text())
                 append_log({
@@ -262,7 +300,7 @@ def main():
                 })
                 print(f"  done: eval_wer={summary.get('eval_wer')}  ({elapsed:.0f}s, batch={batch_size})")
                 break
-            if looks_like_oom(log_file) and batch_size != BATCH_SIZES[-1]:
+            if looks_like_oom(log_file) and batch_size != batch_sizes[-1]:
                 print(f"  OOM at batch-size {batch_size}, retrying smaller")
                 continue
             append_log({
