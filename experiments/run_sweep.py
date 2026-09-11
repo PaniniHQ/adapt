@@ -70,7 +70,7 @@ MAX_STEPS = 1500  # half the packaged default of 3000, to bound worst-case run t
 BASELINE_WER = {"tiny": 53.73, "medium": 19.64}
 
 TRAIN_MANIFEST = REPO_ROOT / "data/synthetic/en-in/metadata.jsonl"
-EVAL_MANIFEST = REPO_ROOT / "data/generation/recordings/Abhinav Tushar/adapt/en-in/metadata.jsonl"
+EVAL_MANIFEST = REPO_ROOT / "data/generation/recordings/Abhinav Tushar/en-in/mixed/metadata.jsonl"
 WORK_DIR = REPO_ROOT / "lora_work/sweep"
 OUT_ROOT = REPO_ROOT / "lora_runs/sweep"
 LOG_PATH = HERE / "sweep_log.jsonl"

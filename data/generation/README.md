@@ -22,15 +22,23 @@ on your `PATH` (it already is on this machine).
 1. **Home screen** — pick your name (or add a new person; no password,
    just a folder). This is how a friend can record on the same machine
    without any account setup.
-2. **Projects** — group recording sessions under a project name, e.g.
-   `daily`, `read-aloud`, `phrases`. Minutes/clips are tracked per
-   project and rolled up per person and globally.
-3. **Studio** — pick a language, pick a text source:
-   - **Prompted**: pulls the next sentence from a curated bank of
-     conversational + news-style prompts (`prompts/<lang>.json`). Once
-     you've read the whole bank it loops back around.
-   - **Custom / pasted text**: paste in anything — a news paragraph,
-     a paragraph from a book, whatever — and read that instead.
+2. **Datasets** — pick a language, then pick or create a **dataset**:
+   a language + data-type combo, e.g. `en-in / conversational`,
+   `en-in / news`, `hi-en / alarm`, `en-in / custom`. The data type is
+   either one of the prompt bank's categories for that language (which
+   also filters which prompts you get — picking "News" only serves you
+   news-register prompts), the special `mixed` type (no filter,
+   round-robins the whole bank), or `custom` (pasted text, no prompt
+   bank). Each dataset can carry a free-text **note** (tap ✎ on its tile,
+   or "edit note" in the Studio header) — use it to record what the set
+   is *for*, e.g. "held out for eval, don't touch" or "mixed with
+   synthetic data X for training run Y". Minutes/clips are tracked per
+   dataset and rolled up per language, per person, and globally.
+3. **Studio** — for a prompted dataset, prompts come from the matching
+   category (or the whole bank, for `mixed`) in `prompts/<lang>.json`;
+   once you've read through it, it loops back around. For a `custom`
+   dataset, paste in anything — a news paragraph, a paragraph from a
+   book, whatever — and read that instead.
 
    Hit the speaker icon to hear a synthesized preview of the prompt
    (uses the browser's built-in text-to-speech, if a matching voice is
@@ -40,7 +48,7 @@ on your `PATH` (it already is on this machine).
    written to disk.
 
 Total recorded minutes are shown on every screen (global, per person,
-per project) so you can track progress toward your target.
+per language/dataset) so you can track progress toward your target.
 
 ## Languages
 
@@ -62,56 +70,57 @@ sentences plus templated variants (numbers, days, cities) for extra
 variety. Edit that script and re-run it, or just hand-edit the JSON
 files directly, to add more text.
 
-### Train/eval splits
+### Train/eval via data type
 
-A prompt bank can optionally tag each entry with a `"split"` field
-(`"train"` or `"eval"`). `hi-en` is the only bank that does this today,
-because Hinglish personalization needs the fine-tuning data to actually
-contain code-switched speech (a generic monolingual bank like MASSIVE
-doesn't have that) — and the held-out eval set is deliberately a
-*different register and vocabulary* (conversational/news/question/
-instruction) from the assistant-command training set, so a WER
-improvement can't be explained by the model having just memorized train
-phrasing. See the top-level README.org for the fuller rationale.
+Datasets are physically separated by data type (= prompt category) from
+the moment they're recorded, so train/eval separation falls out of the
+same mechanism used for everything else — there's no separate split
+concept to manage. `hi-en` is the clearest example: its prompt bank
+tags entries with a `"split"` field (`"train"` or `"eval"`) *and* a
+category, and the two line up 1:1 — assistant-command categories
+(`alarm`, `reminder`, `calendar`, …) are `train`, and
+conversational/news/question/instruction are `eval`. This is
+deliberate: Hinglish personalization needs the fine-tuning data to
+actually contain code-switched speech (a generic monolingual bank like
+MASSIVE doesn't have that), and the held-out eval set is a *different
+register and vocabulary* from the assistant-command training set, so a
+WER improvement can't be explained by the model having just memorized
+train phrasing. See the top-level README.org for the fuller rationale.
 
-When a bank has any `"split"`-tagged entries, the Studio UI shows a
-Train/Eval selector next to the language picker, and recordings for
-that language are routed into physically separate folders (see below)
-from the moment they're made — no need to slice a combined manifest
-after the fact. Languages without split-tagged prompts (`en-in`, `hi`,
-`ta`) are unaffected and keep the original flat layout.
+Recording into the `alarm` dataset (say) only ever pulls `alarm`-tagged
+prompts, into its own `hi-en/alarm/` folder — so picking datasets by
+category is what gives you the train/eval (or any other) separation,
+per language. The `mixed` data type is the escape hatch for when you
+*want* an unfiltered, round-robin mix across categories in one dataset
+(the original `en-in`/`hi`/`ta` prompt banks have no train/eval concept
+at all, so their datasets are usually `mixed` or single-category).
 
-To add split-tagged prompts, give entries a `"split"` key when
-generating/editing a `prompts/<lang-code>.json` file — see
-`build_hien()` in `prompts/generate_prompts.py` for the pattern.
+To add category-tagged prompts, give entries a `"category"` (and
+optionally `"split"`, purely informational) key when generating/editing
+a `prompts/<lang-code>.json` file — see `build_hien()` in
+`prompts/generate_prompts.py` for the pattern.
 
 ## On-disk data format
 
 ```
 data/generation/recordings/
   <user>/
-    <project>/
-      <lang-code>/               # no split tags on the prompt bank (en-in, hi, ta)
+    <lang-code>/
+      <dataset>/                  # one per data type, e.g. conversational, news, mixed, custom, alarm
         clips/
           0001.wav                # 16kHz mono PCM WAV
           0002.wav
           ...
         metadata.jsonl            # the training manifest
-        .index.json                # internal bookkeeping (ignore for training)
-      <split-lang-code>/          # prompt bank has split tags (hi-en)
-        train/
-          clips/0001.wav ...
-          metadata.jsonl
-          .index.json
-        eval/
-          clips/0001.wav ...
-          metadata.jsonl
-          .index.json
+        .index.json                # internal bookkeeping + the dataset's note (ignore for training)
 ```
 
+e.g. `recordings/Abhinav Tushar/en-in/mixed/` (109 real clips, kept as
+the fixed eval set referenced by `experiments/run_sweep.py` and
+`README.org`) or `recordings/Abhinav Tushar/hi-en/alarm/`.
+
 `metadata.jsonl` is the clean manifest meant for training — one JSON
-object per line, audio path relative to its own folder (the split
-folder, when there is one):
+object per line, audio path relative to its own dataset folder:
 
 ```json
 {"audio": "clips/0001.wav", "text": "lufthansa four six five two"}
@@ -119,10 +128,10 @@ folder, when there is one):
 ```
 
 `.index.json` in the same folder is internal state the app uses to
-avoid repeating prompts and to compute the minutes-recorded stats
-(clip duration, which prompt id was used, timestamp, category, mode,
-split). It's not needed for training — only `metadata.jsonl` +
-`clips/` are.
+avoid repeating prompts, to compute the minutes-recorded stats (clip
+duration, which prompt id was used, timestamp, category, mode), and to
+store the dataset's `data_type` and free-text `note`. It's not needed
+for training — only `metadata.jsonl` + `clips/` are.
 
 Recorded audio is real personal voice data, so `recordings/` is
 git-ignored by default. If you want to version or back it up, do that
@@ -131,14 +140,18 @@ rule).
 
 ## API (used by the frontend, stdlib-only server)
 
-- `GET /api/config` — language list, each with a `splits` array (empty for a
-  flat/legacy bank, e.g. `["train", "eval"]` for `hi-en`)
+- `GET /api/config` — language list, each with a `data_types` array (the
+  prompt bank's categories, plus `mixed` when there's a bank, plus `custom`)
 - `GET /api/users`, `POST /api/users {name}`
-- `GET /api/projects?user=`, `POST /api/projects {user, project}`
-- `GET /api/prompt?user=&project=&lang=&mode=&split=` — next unused prompt
-  (`split` is required and validated whenever the language has splits;
-  ignored otherwise)
-- `POST /api/recording?user=&project=&lang=&mode=&split=&promptText=&promptId=&category=`
+- `GET /api/datasets?user=&lang=` — existing datasets for a language, each
+  with `data_type`, `note`, `clips`, `minutes`
+- `POST /api/datasets {user, lang, data_type, note?}` — create (or re-tag)
+  a dataset; `data_type` must be one of that language's `data_types`
+- `POST /api/dataset-note {user, lang, dataset, note}` — update a dataset's note
+- `GET /api/prompt?user=&lang=&dataset=` — next unused prompt for that
+  dataset, filtered to its `data_type` category (unfiltered for `mixed`,
+  `null` for `custom`)
+- `POST /api/recording?user=&lang=&dataset=&promptText=&promptId=&category=`
   with the raw audio bytes as the request body — saves + transcodes a clip
-- `GET /api/stats?user=&project=` — aggregated minutes/clip counts, including
-  a `by_lang_split_minutes` breakdown (e.g. `{"hi-en:train": 12.4, "hi-en:eval": 8.1}`)
+- `GET /api/stats?user=&lang=` — aggregated minutes/clip counts, including
+  a `by_lang_dataset_minutes` breakdown (e.g. `{"hi-en:alarm": 12.4, "hi-en:conversational": 8.1}`)

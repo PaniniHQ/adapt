@@ -13,9 +13,9 @@ torch==2.6.0 pin never fights the main project's newer torch pin. Run from
 anywhere with:
 
     uv run --project data/synthetic data/synthetic/generate.py \\
-        --reference "data/generation/recordings/Abhinav Tushar/adapt/en-in/clips/0001.wav" \\
-        --reference "data/generation/recordings/Abhinav Tushar/adapt/en-in/clips/0005.wav" \\
-        --reference "data/generation/recordings/Abhinav Tushar/adapt/en-in/clips/0006.wav" \\
+        --reference "data/generation/recordings/Abhinav Tushar/en-in/mixed/clips/0001.wav" \\
+        --reference "data/generation/recordings/Abhinav Tushar/en-in/mixed/clips/0005.wav" \\
+        --reference "data/generation/recordings/Abhinav Tushar/en-in/mixed/clips/0006.wav" \\
         --output-dir data/synthetic/en-in \\
         --target-hours 1.1
 

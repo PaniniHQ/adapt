@@ -70,9 +70,9 @@ uv pip install \
 
 ```shell
 uv run --project data/synthetic data/synthetic/generate.py \
-  --reference "data/generation/recordings/Abhinav Tushar/adapt/en-in/clips/0001.wav" \
-  --reference "data/generation/recordings/Abhinav Tushar/adapt/en-in/clips/0005.wav" \
-  --reference "data/generation/recordings/Abhinav Tushar/adapt/en-in/clips/0006.wav" \
+  --reference "data/generation/recordings/Abhinav Tushar/en-in/mixed/clips/0001.wav" \
+  --reference "data/generation/recordings/Abhinav Tushar/en-in/mixed/clips/0005.wav" \
+  --reference "data/generation/recordings/Abhinav Tushar/en-in/mixed/clips/0006.wav" \
   --output-dir data/synthetic/en-in \
   --target-hours 1.15
 ```

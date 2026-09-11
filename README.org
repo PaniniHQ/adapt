@@ -38,7 +38,7 @@ explores such personalizations using Moonshine models.
    #+begin_src shell
    uv run python -m moonshine_voice.lora \
      --train-manifest path/to/new_manifest.jsonl \
-     --eval-manifest "data/generation/recordings/Abhinav Tushar/adapt/en-in/metadata.jsonl" \
+     --eval-manifest "data/generation/recordings/Abhinav Tushar/en-in/mixed/metadata.jsonl" \
      --model moonshine-ai/moonshine-streaming-medium \
      --output-dir lora_runs/lepisma-en-in \
      --eval
@@ -68,7 +68,7 @@ explores such personalizations using Moonshine models.
    #+begin_src shell
    uv run train_lora_encoder.py \
      --train-manifest path/to/new_manifest.jsonl \
-     --eval-manifest "data/generation/recordings/Abhinav Tushar/adapt/en-in/metadata.jsonl" \
+     --eval-manifest "data/generation/recordings/Abhinav Tushar/en-in/mixed/metadata.jsonl" \
      --model moonshine-ai/moonshine-streaming-medium \
      --variant decoder_encoder \
      --output-dir lora_runs/lepisma-en-in-encoder \

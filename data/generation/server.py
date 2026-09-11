@@ -69,16 +69,23 @@ def load_prompts(lang):
     return _prompt_cache[lang]
 
 
-def prompt_splits(lang):
-    """Distinct split values tagged on this language's prompt bank, e.g.
-    ["eval", "train"], or [] for a language whose bank has no split concept
-    (the original en-in/hi/ta banks -- kept flat for backward compatibility
-    with recordings already made against them)."""
-    return sorted({p["split"] for p in load_prompts(lang) if p.get("split")})
+def prompt_categories(lang):
+    """Distinct category values tagged on this language's prompt bank, e.g.
+    ["conversational", "instruction", "news", "question"], or [] for a
+    language with no prompt bank yet."""
+    return sorted({p["category"] for p in load_prompts(lang) if p.get("category")})
 
 
-def lang_uses_splits(lang):
-    return bool(prompt_splits(lang))
+def valid_data_types(lang):
+    """The data-type choices offered for this language: one per distinct
+    prompt category, plus "mixed" (unfiltered, round-robins the whole bank
+    -- this is what every recording used before data types existed) when
+    there's a bank at all, plus "custom" (pasted text, no prompt bank)
+    which is always available."""
+    types = prompt_categories(lang)
+    if types:
+        types = types + ["mixed"]
+    return types + ["custom"]
 
 
 def safe_name(name):
@@ -88,27 +95,26 @@ def safe_name(name):
     return name
 
 
+DATA_TYPE_RE = re.compile(r"^[a-z0-9_-]{1,50}$")
+
+
+def safe_data_type(dt):
+    dt = (dt or "").strip().lower()
+    if not DATA_TYPE_RE.match(dt):
+        return None
+    return dt
+
+
 def user_dir(user):
     return RECORDINGS_DIR / user
 
 
-def project_dir(user, project):
-    return user_dir(user) / project
+def lang_dir(user, lang):
+    return user_dir(user) / lang
 
 
-def lang_dir(user, project, lang):
-    return project_dir(user, project) / lang
-
-
-def data_dir(user, project, lang, split):
-    """Where clips/metadata/index live for this (lang, split) combo. For a
-    split-aware language this is a `train/` or `eval/` subfolder so the two
-    manifests are physically separate from the moment they're recorded;
-    for a legacy flat-bank language `split` is ignored entirely."""
-    d = lang_dir(user, project, lang)
-    if lang_uses_splits(lang):
-        return d / (split if split in prompt_splits(lang) else prompt_splits(lang)[0])
-    return d
+def dataset_dir(user, lang, dataset):
+    return lang_dir(user, lang) / dataset
 
 
 def index_path(d):
@@ -118,8 +124,11 @@ def index_path(d):
 def load_index(d):
     p = index_path(d)
     if p.exists():
-        return json.loads(p.read_text(encoding="utf-8"))
-    return {"clips": [], "used_prompt_ids": []}
+        idx = json.loads(p.read_text(encoding="utf-8"))
+        idx.setdefault("note", "")
+        idx.setdefault("data_type", None)
+        return idx
+    return {"clips": [], "used_prompt_ids": [], "note": "", "data_type": None}
 
 
 def save_index(d, idx):
@@ -145,42 +154,46 @@ def wav_duration_seconds(path):
         return 0.0
 
 
-def iter_lang_data_dirs(user, project, lang_code):
-    """Yield (split_or_None, dir) for every data dir under this language --
-    just the flat lang dir for a legacy bank, or one entry per train/eval
-    subfolder that actually exists on disk for a split-aware bank."""
-    d = lang_dir(user, project, lang_code)
-    if lang_uses_splits(lang_code):
-        for split in list_dirs(d):
-            if split in prompt_splits(lang_code):
-                yield split, d / split
-    else:
-        yield None, d
+def iter_lang_dataset_dirs(user, lang_code):
+    """Yield (dataset_name, dir) for every dataset dir that exists on disk
+    under this user/language."""
+    d = lang_dir(user, lang_code)
+    for dataset in list_dirs(d):
+        yield dataset, d / dataset
+
+
+def dataset_summary(d):
+    idx = load_index(d)
+    secs = sum(c.get("duration_sec", 0.0) for c in idx["clips"])
+    return {
+        "data_type": idx.get("data_type"),
+        "note": idx.get("note", ""),
+        "clips": len(idx["clips"]),
+        "minutes": round(secs / 60.0, 2),
+        "seconds": secs,
+    }
 
 
 def aggregate_stats():
-    """Walk recordings/ and sum durations from each folder's .index.json."""
+    """Walk recordings/ and sum durations from each dataset's .index.json."""
     total_seconds = 0.0
     total_clips = 0
     by_user = {}
     by_lang = {}
-    by_lang_split = {}
+    by_lang_dataset = {}
 
     for user in list_dirs(RECORDINGS_DIR):
         u_seconds = 0.0
-        for project in list_dirs(user_dir(user)):
-            for lang_code in list_dirs(project_dir(user, project)):
-                for split, d in iter_lang_data_dirs(user, project, lang_code):
-                    idx = load_index(d)
-                    secs = sum(c.get("duration_sec", 0.0) for c in idx["clips"])
-                    n = len(idx["clips"])
-                    total_seconds += secs
-                    total_clips += n
-                    u_seconds += secs
-                    by_lang[lang_code] = by_lang.get(lang_code, 0.0) + secs
-                    if split:
-                        key = f"{lang_code}:{split}"
-                        by_lang_split[key] = by_lang_split.get(key, 0.0) + secs
+        for lang_code in list_dirs(user_dir(user)):
+            for dataset, d in iter_lang_dataset_dirs(user, lang_code):
+                idx = load_index(d)
+                secs = sum(c.get("duration_sec", 0.0) for c in idx["clips"])
+                n = len(idx["clips"])
+                total_seconds += secs
+                total_clips += n
+                u_seconds += secs
+                by_lang[lang_code] = by_lang.get(lang_code, 0.0) + secs
+                by_lang_dataset[f"{lang_code}:{dataset}"] = by_lang_dataset.get(f"{lang_code}:{dataset}", 0.0) + secs
         by_user[user] = u_seconds
 
     return {
@@ -188,45 +201,37 @@ def aggregate_stats():
         "total_clips": total_clips,
         "by_user_minutes": {k: round(v / 60.0, 2) for k, v in by_user.items()},
         "by_lang_minutes": {k: round(v / 60.0, 2) for k, v in by_lang.items()},
-        "by_lang_split_minutes": {k: round(v / 60.0, 2) for k, v in by_lang_split.items()},
+        "by_lang_dataset_minutes": {k: round(v / 60.0, 2) for k, v in by_lang_dataset.items()},
     }
 
 
-def scope_stats(user, project):
-    d_project = project_dir(user, project)
+def scope_stats(user, lang):
     total_seconds = 0.0
     total_clips = 0
-    by_lang = {}
-    by_lang_split = {}
-    for lang_code in list_dirs(d_project):
-        for split, d in iter_lang_data_dirs(user, project, lang_code):
-            idx = load_index(d)
-            secs = sum(c.get("duration_sec", 0.0) for c in idx["clips"])
-            n = len(idx["clips"])
-            total_seconds += secs
-            total_clips += n
-            by_lang[lang_code] = by_lang.get(lang_code, 0.0) + secs
-            if split:
-                by_lang_split[f"{lang_code}:{split}"] = round(secs / 60.0, 2)
+    by_dataset = {}
+    for dataset, d in iter_lang_dataset_dirs(user, lang):
+        s = dataset_summary(d)
+        total_seconds += s["seconds"]
+        total_clips += s["clips"]
+        by_dataset[dataset] = s
     return {
-        "project_minutes": round(total_seconds / 60.0, 2),
-        "project_clips": total_clips,
-        "by_lang_minutes": {k: round(v / 60.0, 2) for k, v in by_lang.items()},
-        "by_lang_split_minutes": by_lang_split,
+        "lang_minutes": round(total_seconds / 60.0, 2),
+        "lang_clips": total_clips,
+        "datasets": by_dataset,
     }
 
 
-def pick_prompt(user, project, lang, mode, split):
-    if mode == "custom":
+def pick_prompt(user, lang, dataset):
+    d = dataset_dir(user, lang, dataset)
+    idx = load_index(d)
+    data_type = idx.get("data_type") or dataset
+    if data_type == "custom":
         return None
     prompts = load_prompts(lang)
-    if lang_uses_splits(lang):
-        prompts = [p for p in prompts if p.get("split") == split]
+    if data_type != "mixed":
+        prompts = [p for p in prompts if p.get("category") == data_type]
     if not prompts:
         return None
-    d = data_dir(user, project, lang, split)
-    d.mkdir(parents=True, exist_ok=True)
-    idx = load_index(d)
     used = set(idx.get("used_prompt_ids", []))
     remaining = [p for p in prompts if p["id"] not in used]
     if not remaining:
@@ -289,40 +294,42 @@ class Handler(BaseHTTPRequestHandler):
             return self.serve_static(path[len("/static/"):])
 
         if path == "/api/config":
-            langs = [dict(l, splits=prompt_splits(l["code"])) for l in LANGUAGES]
+            langs = [dict(l, data_types=valid_data_types(l["code"])) for l in LANGUAGES]
             return self.send_json({"languages": langs})
 
         if path == "/api/users":
             return self.send_json({"users": list_dirs(RECORDINGS_DIR)})
 
-        if path == "/api/projects":
+        if path == "/api/datasets":
             user = safe_name(qs.get("user", [""])[0])
-            if not user:
-                return self.send_error_json(400, "invalid user")
-            return self.send_json({"projects": list_dirs(user_dir(user))})
+            lang = qs.get("lang", [""])[0]
+            if not user or lang not in LANG_BY_CODE:
+                return self.send_error_json(400, "invalid user/lang")
+            datasets = [
+                dict(name=name, **dataset_summary(d))
+                for name, d in iter_lang_dataset_dirs(user, lang)
+            ]
+            return self.send_json({"datasets": datasets})
 
         if path == "/api/prompt":
             user = safe_name(qs.get("user", [""])[0])
-            project = safe_name(qs.get("project", [""])[0])
             lang = qs.get("lang", [""])[0]
-            mode = qs.get("mode", ["prompted"])[0]
-            split = qs.get("split", [""])[0] or None
-            if not user or not project or lang not in LANG_BY_CODE:
-                return self.send_error_json(400, "invalid user/project/lang")
-            if lang_uses_splits(lang) and split not in prompt_splits(lang):
-                return self.send_error_json(400, f"invalid split for {lang} -- must be one of {prompt_splits(lang)}")
-            prompt = pick_prompt(user, project, lang, mode, split)
+            dataset = safe_data_type(qs.get("dataset", [""])[0])
+            if not user or lang not in LANG_BY_CODE or not dataset:
+                return self.send_error_json(400, "invalid user/lang/dataset")
+            if not dataset_dir(user, lang, dataset).exists():
+                return self.send_error_json(404, "dataset not found")
+            prompt = pick_prompt(user, lang, dataset)
             return self.send_json({"prompt": prompt})
 
         if path == "/api/stats":
             user = qs.get("user", [None])[0]
-            project = qs.get("project", [None])[0]
+            lang = qs.get("lang", [None])[0]
             result = {"global": aggregate_stats()}
-            if user and project:
+            if user and lang:
                 u = safe_name(user)
-                p = safe_name(project)
-                if u and p:
-                    result["scope"] = scope_stats(u, p)
+                if u and lang in LANG_BY_CODE:
+                    result["scope"] = scope_stats(u, lang)
             return self.send_json(result)
 
         return self.send_error_json(404, "not found")
@@ -340,14 +347,44 @@ class Handler(BaseHTTPRequestHandler):
             user_dir(name).mkdir(parents=True, exist_ok=True)
             return self.send_json({"users": list_dirs(RECORDINGS_DIR)})
 
-        if path == "/api/projects":
+        if path == "/api/datasets":
             data = self.read_json()
             user = safe_name(data.get("user", ""))
-            project = safe_name(data.get("project", ""))
-            if not user or not project:
-                return self.send_error_json(400, "invalid user/project name")
-            project_dir(user, project).mkdir(parents=True, exist_ok=True)
-            return self.send_json({"projects": list_dirs(user_dir(user))})
+            lang = data.get("lang", "")
+            data_type = safe_data_type(data.get("data_type", ""))
+            note = (data.get("note") or "").strip()
+            if not user or lang not in LANG_BY_CODE or not data_type:
+                return self.send_error_json(400, "invalid user/lang/data_type")
+            if data_type not in valid_data_types(lang):
+                return self.send_error_json(400, f"invalid data_type for {lang} -- must be one of {valid_data_types(lang)}")
+            d = dataset_dir(user, lang, data_type)
+            d.mkdir(parents=True, exist_ok=True)
+            idx = load_index(d)
+            idx["data_type"] = data_type
+            if note:
+                idx["note"] = note
+            save_index(d, idx)
+            datasets = [
+                dict(name=name, **dataset_summary(dd))
+                for name, dd in iter_lang_dataset_dirs(user, lang)
+            ]
+            return self.send_json({"datasets": datasets})
+
+        if path == "/api/dataset-note":
+            data = self.read_json()
+            user = safe_name(data.get("user", ""))
+            lang = data.get("lang", "")
+            dataset = safe_data_type(data.get("dataset", ""))
+            note = (data.get("note") or "").strip()
+            if not user or lang not in LANG_BY_CODE or not dataset:
+                return self.send_error_json(400, "invalid user/lang/dataset")
+            d = dataset_dir(user, lang, dataset)
+            if not d.exists():
+                return self.send_error_json(404, "dataset not found")
+            idx = load_index(d)
+            idx["note"] = note
+            save_index(d, idx)
+            return self.send_json({"note": note})
 
         if path == "/api/recording":
             return self.handle_recording(qs)
@@ -357,29 +394,30 @@ class Handler(BaseHTTPRequestHandler):
     # -- recording upload --------------------------------------------------
     def handle_recording(self, qs):
         user = safe_name(qs.get("user", [""])[0])
-        project = safe_name(qs.get("project", [""])[0])
         lang = qs.get("lang", [""])[0]
-        mode = qs.get("mode", ["prompted"])[0]
-        split = qs.get("split", [""])[0] or None
+        dataset = safe_data_type(qs.get("dataset", [""])[0])
         prompt_id = qs.get("promptId", [""])[0] or None
         prompt_text = qs.get("promptText", [""])[0]
         category = qs.get("category", [""])[0] or None
 
-        if not user or not project or lang not in LANG_BY_CODE or not prompt_text.strip():
-            return self.send_error_json(400, "missing/invalid user, project, lang, or text")
-        if lang_uses_splits(lang) and split not in prompt_splits(lang):
-            return self.send_error_json(400, f"invalid split for {lang} -- must be one of {prompt_splits(lang)}")
+        if not user or lang not in LANG_BY_CODE or not dataset or not prompt_text.strip():
+            return self.send_error_json(400, "missing/invalid user, lang, dataset, or text")
+
+        d = dataset_dir(user, lang, dataset)
+        if not d.exists():
+            return self.send_error_json(404, "dataset not found -- create it first via POST /api/datasets")
 
         audio_bytes = self.read_body()
         if not audio_bytes:
             return self.send_error_json(400, "empty audio body")
 
-        d = data_dir(user, project, lang, split)
         clips_dir = d / "clips"
         clips_dir.mkdir(parents=True, exist_ok=True)
 
         with WRITE_LOCK:
             idx = load_index(d)
+            data_type = idx.get("data_type") or dataset
+            mode = "custom" if data_type == "custom" else "prompted"
             n = len(idx["clips"]) + 1
             wav_name = f"{n:04d}.wav"
             wav_path = clips_dir / wav_name
@@ -409,7 +447,6 @@ class Handler(BaseHTTPRequestHandler):
                 "prompt_id": prompt_id,
                 "category": category,
                 "mode": mode,
-                "split": split,
                 "recorded_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
             })
             if prompt_id:
@@ -418,13 +455,13 @@ class Handler(BaseHTTPRequestHandler):
                 idx["used_prompt_ids"] = sorted(used)
             save_index(d, idx)
 
-        next_prompt = pick_prompt(user, project, lang, mode, split)
+        next_prompt = pick_prompt(user, lang, dataset)
         return self.send_json({
             "ok": True,
             "audio": rel_audio,
             "duration_sec": round(duration_sec, 3),
             "next_prompt": next_prompt,
-            "stats": {"global": aggregate_stats(), "scope": scope_stats(user, project)},
+            "stats": {"global": aggregate_stats(), "scope": scope_stats(user, lang)},
         })
 
     # -- static files -------------------------------------------------------

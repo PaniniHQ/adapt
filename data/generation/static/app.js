@@ -7,16 +7,19 @@
 const app = document.getElementById("app");
 
 const state = {
-  screen: "home", // home | projects | studio
+  screen: "home", // home | datasets | studio
   user: localStorage.getItem("vs_user") || null,
-  project: localStorage.getItem("vs_project") || null,
   lang: localStorage.getItem("vs_lang") || "en-in",
-  mode: "prompted", // prompted | custom
-  split: localStorage.getItem("vs_split") || "train", // only meaningful for languages with splits
+  dataset: localStorage.getItem("vs_dataset") || null, // data-type slug, e.g. "conversational", "mixed", "custom"
   config: null,
   currentPrompt: null,
   customText: "",
 };
+
+function humanize(slug) {
+  if (!slug) return "";
+  return slug.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
 
 const AVATAR_COLORS = ["#7c6cf6", "#45c4b0", "#f0a75c", "#ec6fb0", "#5ba3f5", "#6cd47c"];
 function colorFor(name) {
@@ -63,10 +66,10 @@ function toast(msg, isError) {
 
 async function boot() {
   state.config = await api("/api/config");
-  if (state.user && state.project) {
+  if (state.user && state.dataset) {
     state.screen = "studio";
   } else if (state.user) {
-    state.screen = "projects";
+    state.screen = "datasets";
   }
   render();
 }
@@ -79,7 +82,7 @@ async function render() {
   app.innerHTML = "";
   app.appendChild(renderBrand());
   if (state.screen === "home") await renderHome();
-  else if (state.screen === "projects") await renderProjects();
+  else if (state.screen === "datasets") await renderDatasets();
   else if (state.screen === "studio") await renderStudio();
   const foot = document.createElement("div");
   foot.className = "footer-note";
@@ -135,10 +138,10 @@ async function renderHome() {
     `;
     tile.onclick = () => {
       state.user = u;
-      state.project = null;
+      state.dataset = null;
       localStorage.setItem("vs_user", u);
-      localStorage.removeItem("vs_project");
-      state.screen = "projects";
+      localStorage.removeItem("vs_dataset");
+      state.screen = "datasets";
       render();
     };
     grid.appendChild(tile);
@@ -169,7 +172,7 @@ async function promptNewUser() {
     });
     state.user = name.trim();
     localStorage.setItem("vs_user", state.user);
-    state.screen = "projects";
+    state.screen = "datasets";
     render();
   } catch (e) {
     toast(e.message, true);
@@ -177,10 +180,16 @@ async function promptNewUser() {
 }
 
 /* ---------------------------------------------------------------------
-   Projects screen — pick / create a recording project
+   Datasets screen — pick a language, then pick/create a dataset
+   (a dataset = one data type: conversational, news, mixed, custom, …)
 --------------------------------------------------------------------- */
 
-async function renderProjects() {
+const DATA_TYPE_ICONS = { mixed: "🎛️", custom: "✍️" };
+function dataTypeIcon(dt) {
+  return DATA_TYPE_ICONS[dt] || "🗂️";
+}
+
+async function renderDatasets() {
   app.appendChild(crumbs([
     { label: "Home", onClick: goHome },
     { label: state.user },
@@ -199,23 +208,62 @@ async function renderProjects() {
 
   const card = document.createElement("div");
   card.className = "card";
-  card.innerHTML = `<h2>Recording projects</h2><div class="section-label" style="margin-top:6px;">group your sessions by project — e.g. "daily-2026", "phrases", "read-aloud"</div>`;
+
+  const langLabel = document.createElement("div");
+  langLabel.className = "section-label";
+  langLabel.style.marginTop = "0";
+  langLabel.textContent = "Language";
+  card.appendChild(langLabel);
+
+  const langWrap = document.createElement("div");
+  langWrap.className = "lang-chips";
+  state.config.languages.forEach((l) => {
+    const customOnly = !l.data_types.some((d) => d !== "custom");
+    const chip = document.createElement("button");
+    chip.className = "chip" + (l.code === state.lang ? " active" : "");
+    chip.textContent = l.label + (customOnly ? " · custom only" : "");
+    chip.title = customOnly ? "No prompt bank yet — only custom (pasted text) datasets" : "";
+    chip.onclick = () => {
+      state.lang = l.code;
+      localStorage.setItem("vs_lang", l.code);
+      render();
+    };
+    langWrap.appendChild(chip);
+  });
+  card.appendChild(langWrap);
+
+  const dsLabel = document.createElement("div");
+  dsLabel.className = "section-label";
+  dsLabel.textContent = "Dataset (language + data type)";
+  card.appendChild(dsLabel);
 
   const grid = document.createElement("div");
   grid.className = "grid";
 
-  const projects = (await api(`/api/projects?user=${encodeURIComponent(state.user)}`)).projects;
-  for (const p of projects) {
+  const datasets = (await api(`/api/datasets?user=${encodeURIComponent(state.user)}&lang=${encodeURIComponent(state.lang)}`)).datasets;
+  for (const ds of datasets) {
     const tile = document.createElement("button");
     tile.className = "tile";
+    const noteHtml = ds.note
+      ? `<div class="meta" title="${escapeHtml(ds.note)}">📝 ${escapeHtml(ds.note.length > 60 ? ds.note.slice(0, 57) + "…" : ds.note)}</div>`
+      : `<div class="meta" style="opacity:.6;">no note yet — tap ✎ to add one</div>`;
     tile.innerHTML = `
-      <div class="avatar" style="background:linear-gradient(135deg,#45c4b0,#7c6cf6)">📁</div>
-      <div class="name">${escapeHtml(p)}</div>
-      <div class="meta">open project</div>
+      <div class="row between">
+        <div class="avatar" style="background:linear-gradient(135deg,#45c4b0,#7c6cf6)">${dataTypeIcon(ds.data_type || ds.name)}</div>
+        <span class="icon-btn note-edit-btn" style="width:28px;height:28px;font-size:13px;">✎</span>
+      </div>
+      <div class="name">${escapeHtml(humanize(ds.data_type || ds.name))}</div>
+      <div class="meta">${fmtMinutes(ds.minutes)} min · ${ds.clips} clips</div>
+      ${noteHtml}
     `;
+    tile.querySelector(".note-edit-btn").onclick = (e) => {
+      e.stopPropagation();
+      editDatasetNote(state.lang, ds.name, ds.note);
+    };
     tile.onclick = () => {
-      state.project = p;
-      localStorage.setItem("vs_project", p);
+      state.dataset = ds.name;
+      localStorage.setItem("vs_dataset", ds.name);
+      state.currentPrompt = null;
       state.screen = "studio";
       render();
     };
@@ -228,26 +276,77 @@ async function renderProjects() {
   addTile.style.justifyContent = "center";
   addTile.style.textAlign = "center";
   addTile.style.minHeight = "104px";
-  addTile.innerHTML = `<div style="font-size:24px;">＋</div><div class="meta">New project</div>`;
-  addTile.onclick = () => promptNewProject();
+  addTile.innerHTML = `<div style="font-size:24px;">＋</div><div class="meta">New dataset</div>`;
+  addTile.onclick = () => renderNewDatasetPicker(card, grid, addTile);
   grid.appendChild(addTile);
 
   card.appendChild(grid);
+
+  const dtypes = (state.config.languages.find((l) => l.code === state.lang) || {}).data_types || [];
+  if (!dtypes.length || dtypes.every((d) => d === "custom")) {
+    const hint = document.createElement("div");
+    hint.className = "record-hint";
+    hint.style.marginTop = "10px";
+    hint.textContent = "No prompt bank for this language yet — new datasets here will be custom (pasted text) only.";
+    card.appendChild(hint);
+  }
+
   app.appendChild(card);
 }
 
-async function promptNewProject() {
-  const name = window.prompt("Project name (e.g. \"daily\", \"news-read\"):");
-  if (!name) return;
+function renderNewDatasetPicker(card, grid, anchorTile) {
+  if (document.getElementById("new-dataset-panel")) return;
+  const dtypes = (state.config.languages.find((l) => l.code === state.lang) || {}).data_types || ["custom"];
+
+  const panel = document.createElement("div");
+  panel.id = "new-dataset-panel";
+  panel.style.cssText = "margin-top:18px;padding:16px;border-radius:14px;background:var(--bg-alt);border:1px solid var(--border);";
+  panel.innerHTML = `<div class="section-label" style="margin:0 0 8px;">Pick a data type for ${escapeHtml(state.config.languages.find((l) => l.code === state.lang)?.label || state.lang)}</div>`;
+
+  const chipWrap = document.createElement("div");
+  chipWrap.className = "lang-chips";
+  dtypes.forEach((dt) => {
+    const chip = document.createElement("button");
+    chip.className = "chip";
+    chip.textContent = `${dataTypeIcon(dt)} ${humanize(dt)}`;
+    chip.onclick = () => createDataset(dt);
+    chipWrap.appendChild(chip);
+  });
+  panel.appendChild(chipWrap);
+
+  card.insertBefore(panel, grid.nextSibling);
+}
+
+async function createDataset(dataType) {
+  let note = "";
+  if (dataType === "custom" || dataType === "mixed") {
+    note = window.prompt("Optional note for this dataset (what it's for — e.g. \"eval, held out\"):", "") || "";
+  }
   try {
-    await api("/api/projects", {
+    await api("/api/datasets", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ user: state.user, project: name.trim() }),
+      body: JSON.stringify({ user: state.user, lang: state.lang, data_type: dataType, note }),
     });
-    state.project = name.trim();
-    localStorage.setItem("vs_project", state.project);
+    state.dataset = dataType;
+    localStorage.setItem("vs_dataset", dataType);
+    state.currentPrompt = null;
     state.screen = "studio";
+    render();
+  } catch (e) {
+    toast(e.message, true);
+  }
+}
+
+async function editDatasetNote(lang, dataset, currentNote) {
+  const note = window.prompt("Note for this dataset (what's it for — eval, mixed with X for training, etc.):", currentNote || "");
+  if (note === null) return;
+  try {
+    await api("/api/dataset-note", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ user: state.user, lang, dataset, note: note.trim() }),
+    });
     render();
   } catch (e) {
     toast(e.message, true);
@@ -299,20 +398,21 @@ let lastBlobUrl = null;
 async function renderStudio() {
   app.appendChild(crumbs([
     { label: "Home", onClick: goHome },
-    { label: state.user, onClick: () => { state.screen = "projects"; render(); } },
-    { label: state.project },
+    { label: state.user, onClick: () => { state.screen = "datasets"; render(); } },
+    { label: `${state.lang} · ${humanize(state.dataset)}` },
   ]));
 
-  const stats = await api(`/api/stats?user=${encodeURIComponent(state.user)}&project=${encodeURIComponent(state.project)}`);
+  const stats = await api(`/api/stats?user=${encodeURIComponent(state.user)}&lang=${encodeURIComponent(state.lang)}`);
   const g = stats.global;
-  const sc = stats.scope || { project_minutes: 0, project_clips: 0 };
+  const sc = stats.scope || { lang_minutes: 0, lang_clips: 0, datasets: {} };
   state.lastScopeStats = sc;
+  const dsStats = sc.datasets[state.dataset] || { minutes: 0, clips: 0, note: "" };
 
   const stripWrap = document.createElement("div");
   stripWrap.className = "stat-strip";
   stripWrap.innerHTML = `
-    <div class="stat-pill"><div class="value">${fmtMinutes(sc.project_minutes)}</div><div class="label">minutes in this project</div></div>
-    <div class="stat-pill"><div class="value">${sc.project_clips}</div><div class="label">clips in this project</div></div>
+    <div class="stat-pill"><div class="value">${fmtMinutes(dsStats.minutes)}</div><div class="label">minutes in this dataset</div></div>
+    <div class="stat-pill"><div class="value">${dsStats.clips}</div><div class="label">clips in this dataset</div></div>
     <div class="stat-pill"><div class="value">${fmtMinutes(g.total_minutes)}</div><div class="label">total minutes (everyone)</div></div>
   `;
   app.appendChild(stripWrap);
@@ -320,120 +420,47 @@ async function renderStudio() {
   const card = document.createElement("div");
   card.className = "card";
 
-  // language chips
-  const langLabel = document.createElement("div");
-  langLabel.className = "section-label";
-  langLabel.style.marginTop = "0";
-  langLabel.textContent = "Language";
-  card.appendChild(langLabel);
-
-  const langWrap = document.createElement("div");
-  langWrap.className = "lang-chips";
-  state.config.languages.forEach((l) => {
-    const chip = document.createElement("button");
-    chip.className = "chip" + (l.code === state.lang ? " active" : "") + (!l.enabled ? " disabled" : "");
-    chip.textContent = l.label + (l.enabled ? "" : " · soon");
-    chip.title = l.enabled ? "" : "No prompt bank yet — you can still use custom text mode";
-    chip.onclick = () => {
-      state.lang = l.code;
-      localStorage.setItem("vs_lang", l.code);
-      if (!l.enabled) state.mode = "custom";
-      if (l.splits && l.splits.length && !l.splits.includes(state.split)) {
-        state.split = l.splits[0];
-        localStorage.setItem("vs_split", state.split);
-      }
-      state.currentPrompt = null;
-      clearReview();
-      render(); // full re-render so the chip highlight itself updates too
-    };
-    langWrap.appendChild(chip);
-  });
-  card.appendChild(langWrap);
-
-  // split toggle (only for languages whose prompt bank is split into
-  // train/eval tracks with deliberately distinct vocabulary — recording
-  // goes into a physically separate folder per split from the start)
   const curLang = state.config.languages.find((l) => l.code === state.lang);
-  if (curLang && curLang.splits && curLang.splits.length) {
-    const splitLabel = document.createElement("div");
-    splitLabel.className = "section-label";
-    splitLabel.textContent = "Split";
-    card.appendChild(splitLabel);
+  const headLabel = document.createElement("div");
+  headLabel.className = "section-label";
+  headLabel.style.marginTop = "0";
+  headLabel.textContent = `${curLang ? curLang.label : state.lang} — ${humanize(state.dataset)}`;
+  card.appendChild(headLabel);
 
-    const splitWrap = document.createElement("div");
-    splitWrap.className = "mode-toggle";
-    const splitIcons = { train: "🏋️ Train (fine-tuning data)", eval: "🧪 Eval (held-out, don't reuse train text)" };
-    curLang.splits.forEach((s) => {
-      const chip = document.createElement("button");
-      chip.className = "chip" + (state.split === s ? " active" : "");
-      chip.textContent = splitIcons[s] || s;
-      chip.onclick = () => {
-        state.split = s;
-        localStorage.setItem("vs_split", s);
-        state.currentPrompt = null;
-        clearReview();
-        render();
-      };
-      splitWrap.appendChild(chip);
-    });
-    card.appendChild(splitWrap);
-
-    const sc = state.lastScopeStats;
-    if (sc && sc.by_lang_split_minutes) {
-      const trainM = sc.by_lang_split_minutes[`${state.lang}:train`] || 0;
-      const evalM = sc.by_lang_split_minutes[`${state.lang}:eval`] || 0;
-      const hint = document.createElement("div");
-      hint.className = "record-hint";
-      hint.style.marginTop = "8px";
-      hint.textContent = `Recorded so far — train: ${fmtMinutes(trainM)} min · eval: ${fmtMinutes(evalM)} min`;
-      card.appendChild(hint);
-    }
-  }
-
-  // mode toggle
-  const modeLabel = document.createElement("div");
-  modeLabel.className = "section-label";
-  modeLabel.textContent = "Text source";
-  card.appendChild(modeLabel);
-
-  const modeWrap = document.createElement("div");
-  modeWrap.className = "mode-toggle";
-  const curLangEnabled = state.config.languages.find((l) => l.code === state.lang)?.enabled;
-  if (!curLangEnabled && state.mode === "prompted") state.mode = "custom";
-  [
-    { id: "prompted", label: "📰 Prompted (news & conversational)" },
-    { id: "custom", label: "✍️ Custom / pasted text" },
-  ].forEach((m) => {
-    const chip = document.createElement("button");
-    const disabled = m.id === "prompted" && !curLangEnabled;
-    chip.className = "chip" + (state.mode === m.id ? " active" : "") + (disabled ? " disabled" : "");
-    chip.textContent = m.label;
-    chip.disabled = disabled;
-    chip.onclick = () => {
-      state.mode = m.id;
-      state.currentPrompt = null;
-      clearReview();
-      render(); // full re-render so the chip highlight itself updates too
-    };
-    modeWrap.appendChild(chip);
-  });
-  card.appendChild(modeWrap);
+  const noteRow = document.createElement("div");
+  noteRow.className = "row";
+  noteRow.style.marginBottom = "6px";
+  const noteText = document.createElement("div");
+  noteText.className = "record-hint";
+  noteText.style.flex = "1";
+  noteText.textContent = dsStats.note ? `📝 ${dsStats.note}` : "No note yet for this dataset.";
+  noteRow.appendChild(noteText);
+  const editNoteBtn = document.createElement("button");
+  editNoteBtn.className = "link-btn";
+  editNoteBtn.textContent = "edit note";
+  editNoteBtn.onclick = () => editDatasetNote(state.lang, state.dataset, dsStats.note);
+  noteRow.appendChild(editNoteBtn);
+  card.appendChild(noteRow);
 
   const body = document.createElement("div");
   body.id = "studio-body";
   card.appendChild(body);
 
   app.appendChild(card);
-  renderStudioBody(card, sc);
+  renderStudioBody(card);
+}
+
+function isCustomDataset() {
+  return state.dataset === "custom";
 }
 
 async function renderStudioBody(card) {
   const body = card.querySelector("#studio-body");
   body.innerHTML = "";
 
-  if (state.mode === "prompted") {
+  if (!isCustomDataset()) {
     if (!state.currentPrompt) {
-      const data = await api(`/api/prompt?user=${encodeURIComponent(state.user)}&project=${encodeURIComponent(state.project)}&lang=${encodeURIComponent(state.lang)}&mode=prompted&split=${encodeURIComponent(state.split)}`);
+      const data = await api(`/api/prompt?user=${encodeURIComponent(state.user)}&lang=${encodeURIComponent(state.lang)}&dataset=${encodeURIComponent(state.dataset)}`);
       state.currentPrompt = data.prompt;
     }
     body.appendChild(renderPromptCard());
@@ -448,7 +475,7 @@ function renderPromptCard() {
   const wrap = document.createElement("div");
   if (!state.currentPrompt) {
     wrap.className = "prompt-card empty";
-    wrap.innerHTML = `<div class="text">No prompts available for this language yet. Switch to "Custom / pasted text" mode, or add sentences to prompts/${state.lang}.json.</div>`;
+    wrap.innerHTML = `<div class="text">No prompts left to show. Go back and pick the "Custom" dataset for pasted text, or add sentences to prompts/${state.lang}.json.</div>`;
     return wrap;
   }
   wrap.className = "prompt-card";
@@ -511,7 +538,7 @@ function speakPreview(text, lang) {
 }
 
 function currentPromptText() {
-  if (state.mode === "custom") return state.customText.trim();
+  if (isCustomDataset()) return state.customText.trim();
   return state.currentPrompt ? state.currentPrompt.text : "";
 }
 
@@ -658,7 +685,7 @@ function showReview(durationMs) {
   discardBtn.textContent = "✕ Discard & skip";
   discardBtn.onclick = async () => {
     clearReview();
-    if (state.mode === "prompted") {
+    if (!isCustomDataset()) {
       state.currentPrompt = null;
       await refreshStudioBody();
     }
@@ -678,14 +705,12 @@ async function saveClip(durationMs, btnEl) {
   try {
     const params = new URLSearchParams({
       user: state.user,
-      project: state.project,
       lang: state.lang,
-      mode: state.mode,
-      split: state.split,
+      dataset: state.dataset,
       promptText: text,
       durationMs: String(durationMs),
     });
-    if (state.mode === "prompted" && state.currentPrompt) {
+    if (!isCustomDataset() && state.currentPrompt) {
       params.set("promptId", state.currentPrompt.id);
       params.set("category", state.currentPrompt.category);
     }
@@ -697,9 +722,10 @@ async function saveClip(durationMs, btnEl) {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "save failed");
 
-    toast(`Saved (${data.duration_sec.toFixed(1)}s) — ${data.stats.scope.project_minutes.toFixed(1)} min in this project`);
+    const dsMinutes = (data.stats.scope.datasets[state.dataset] || {}).minutes || 0;
+    toast(`Saved (${data.duration_sec.toFixed(1)}s) — ${dsMinutes.toFixed(1)} min in this dataset`);
     clearReview();
-    if (state.mode === "prompted") {
+    if (!isCustomDataset()) {
       state.currentPrompt = data.next_prompt;
     } else {
       state.customText = "";
