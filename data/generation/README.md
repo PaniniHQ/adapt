@@ -80,6 +80,25 @@ sentences plus templated variants (numbers, days, cities) for extra
 variety. Edit that script and re-run it, or just hand-edit the JSON
 files directly, to add more text.
 
+#### Where the news prompts come from
+
+A hand-written or LLM-generated pool this size would be repetitive —
+LLM output in particular tends to converge on a handful of sentence
+shapes. `en-in`'s `news` data type is instead grown with real,
+published Indian-English news writing, pulled by
+`prompts/fetch_en_in_news.py` from
+[Wikinews' India category](https://en.wikinews.org/wiki/Category:India).
+Wikinews text is Creative Commons Attribution licensed (CC BY 2.5 for
+articles published before 2024-12-16, CC BY 4.0 after), which is what
+makes bulk reuse here legitimate — unlike a commercial outlet's site,
+where none of this would be permitted. Every imported entry keeps its
+source article's title, URL, and license in `prompts/en-in.json`
+(`source`, `source_title`, `source_url`, `license` fields) for that
+attribution. Run the script again (optionally with `--target N`) to
+pull more — it dedupes against what's already in the file and only
+appends, so it's safe to re-run without disturbing existing prompt ids
+(some may already be referenced by real recordings).
+
 ### Train/eval via data type
 
 Datasets are physically separated by data type from the moment they're
