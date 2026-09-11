@@ -76,16 +76,149 @@ def prompt_categories(lang):
     return sorted({p["category"] for p in load_prompts(lang) if p.get("category")})
 
 
+# ---------------------------------------------------------------------------
+# Data types -- what a user actually picks when creating a dataset. Most
+# languages get one data type per distinct prompt-bank category (each is
+# already a coherent, single-purpose set of sentences). hi-en's prompt bank
+# tags far more fine-grained categories than are useful to pick between
+# individually (10 separate assistant-command categories alone), so
+# DATA_TYPE_GROUPS collapses those into the two choices that actually
+# matter -- see the train/eval rationale in README.md.
+# ---------------------------------------------------------------------------
+
+DATA_TYPE_GROUPS = {
+    "hi-en": [
+        {
+            "slug": "assistant_commands",
+            "label": "Assistant commands",
+            "source": (
+                "Hand-written Hindi-English code-switched commands to a voice "
+                "assistant -- alarms, reminders, calendar, weather, music, "
+                "messages, calls, navigation, smart home, general queries. "
+                "This is the personalization training set."
+            ),
+            "categories": [
+                "alarm", "reminder", "calendar", "weather", "music",
+                "message", "call", "navigation", "smart_home", "general",
+            ],
+        },
+        {
+            "slug": "reading_eval",
+            "label": "Reading benchmark (eval)",
+            "source": (
+                "Hand-written Hinglish conversational/news/question/instruction "
+                "sentences -- a different register from the commands above, "
+                "held out so a WER improvement can't be explained by memorized "
+                "training phrasing."
+            ),
+            "categories": ["conversational", "news", "question", "instruction"],
+        },
+    ],
+}
+
+
+def _label_for_category(cat):
+    return cat.replace("_", " ").title()
+
+
+def data_type_examples(lang, categories, n=3):
+    """A few sample prompt texts for a data type -- categories=None means
+    the whole bank (used for "mixed"), otherwise only prompts tagged with
+    one of the given categories."""
+    prompts = load_prompts(lang)
+    if categories is not None:
+        return [p["text"] for p in prompts if p.get("category") in categories][:n]
+    # "mixed": spread across categories rather than just the first n prompts
+    seen = {}
+    for p in prompts:
+        c = p.get("category")
+        if c not in seen:
+            seen[c] = p["text"]
+        if len(seen) >= n:
+            break
+    return list(seen.values())
+
+
+def data_type_defs(lang):
+    """The data-type choices offered when creating a dataset for this
+    language: each a dict with a `slug` (also the on-disk dataset folder
+    name), a `label`, a one-line `source` description of where the samples
+    come from, a few `examples`, and a `pool_size` -- the number of
+    distinct prompts available, i.e. how many prompted recordings are
+    unique before this data type starts repeating text (None for "custom",
+    which has no fixed pool). Everything the picker needs to show what a
+    choice actually is before committing to it."""
+    groups = DATA_TYPE_GROUPS.get(lang)
+    defs = []
+    if groups:
+        for g in groups:
+            defs.append({
+                "slug": g["slug"],
+                "label": g["label"],
+                "source": g["source"],
+                "examples": data_type_examples(lang, set(g["categories"])),
+                "pool_size": data_type_pool_size(lang, g["slug"]),
+            })
+    else:
+        cats = prompt_categories(lang)
+        for c in cats:
+            defs.append({
+                "slug": c,
+                "label": _label_for_category(c),
+                "source": f"Hand-written {c}-register sentences from the {lang} prompt bank.",
+                "examples": data_type_examples(lang, {c}),
+                "pool_size": data_type_pool_size(lang, c),
+            })
+        if cats:
+            defs.append({
+                "slug": "mixed",
+                "label": "Mixed",
+                "source": "Round-robins the whole prompt bank above, no category filter.",
+                "examples": data_type_examples(lang, None),
+                "pool_size": data_type_pool_size(lang, "mixed"),
+            })
+    defs.append({
+        "slug": "custom",
+        "label": "Custom",
+        "source": "Paste your own text -- a news paragraph, a book excerpt, anything -- and read that instead. No prompt bank.",
+        "examples": [],
+        "pool_size": None,
+    })
+    return defs
+
+
 def valid_data_types(lang):
-    """The data-type choices offered for this language: one per distinct
-    prompt category, plus "mixed" (unfiltered, round-robins the whole bank
-    -- this is what every recording used before data types existed) when
-    there's a bank at all, plus "custom" (pasted text, no prompt bank)
-    which is always available."""
-    types = prompt_categories(lang)
-    if types:
-        types = types + ["mixed"]
-    return types + ["custom"]
+    """Just the slugs from data_type_defs(lang), for validating POST bodies."""
+    return [d["slug"] for d in data_type_defs(lang)]
+
+
+def data_type_categories(lang, data_type):
+    """Raw prompt-bank categories a given data type pulls from, or None for
+    an unfiltered pull ("mixed", or "custom" which has no bank at all)."""
+    if data_type in ("mixed", "custom"):
+        return None
+    groups = DATA_TYPE_GROUPS.get(lang)
+    if groups:
+        for g in groups:
+            if g["slug"] == data_type:
+                return set(g["categories"])
+    return {data_type}
+
+
+def data_type_pool_size(lang, data_type):
+    """How many distinct prompts are available for this data type -- the
+    practical cap on how many prompted recordings are unique before the
+    bank starts repeating. None for "custom" (pasted text, no bank, so no
+    cap) or an unrecognised data type."""
+    if data_type == "custom":
+        return None
+    if data_type is None:
+        return None
+    cats = data_type_categories(lang, data_type)
+    prompts = load_prompts(lang)
+    if cats is None:
+        return len(prompts)
+    return sum(1 for p in prompts if p.get("category") in cats)
 
 
 def safe_name(name):
@@ -96,6 +229,7 @@ def safe_name(name):
 
 
 DATA_TYPE_RE = re.compile(r"^[a-z0-9_-]{1,50}$")
+CLIP_FILE_RE = re.compile(r"^[0-9]{4}\.wav$")
 
 
 def safe_data_type(dt):
@@ -162,16 +296,19 @@ def iter_lang_dataset_dirs(user, lang_code):
         yield dataset, d / dataset
 
 
-def dataset_summary(d):
+def dataset_summary(d, lang=None):
     idx = load_index(d)
     secs = sum(c.get("duration_sec", 0.0) for c in idx["clips"])
-    return {
+    summary = {
         "data_type": idx.get("data_type"),
         "note": idx.get("note", ""),
         "clips": len(idx["clips"]),
         "minutes": round(secs / 60.0, 2),
         "seconds": secs,
     }
+    if lang is not None:
+        summary["pool_size"] = data_type_pool_size(lang, idx.get("data_type") or d.name)
+    return summary
 
 
 def aggregate_stats():
@@ -210,7 +347,7 @@ def scope_stats(user, lang):
     total_clips = 0
     by_dataset = {}
     for dataset, d in iter_lang_dataset_dirs(user, lang):
-        s = dataset_summary(d)
+        s = dataset_summary(d, lang)
         total_seconds += s["seconds"]
         total_clips += s["clips"]
         by_dataset[dataset] = s
@@ -228,8 +365,9 @@ def pick_prompt(user, lang, dataset):
     if data_type == "custom":
         return None
     prompts = load_prompts(lang)
-    if data_type != "mixed":
-        prompts = [p for p in prompts if p.get("category") == data_type]
+    cats = data_type_categories(lang, data_type)
+    if cats is not None:
+        prompts = [p for p in prompts if p.get("category") in cats]
     if not prompts:
         return None
     used = set(idx.get("used_prompt_ids", []))
@@ -294,7 +432,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.serve_static(path[len("/static/"):])
 
         if path == "/api/config":
-            langs = [dict(l, data_types=valid_data_types(l["code"])) for l in LANGUAGES]
+            langs = [dict(l, data_types=data_type_defs(l["code"])) for l in LANGUAGES]
             return self.send_json({"languages": langs})
 
         if path == "/api/users":
@@ -306,10 +444,53 @@ class Handler(BaseHTTPRequestHandler):
             if not user or lang not in LANG_BY_CODE:
                 return self.send_error_json(400, "invalid user/lang")
             datasets = [
-                dict(name=name, **dataset_summary(d))
+                dict(name=name, **dataset_summary(d, lang))
                 for name, d in iter_lang_dataset_dirs(user, lang)
             ]
             return self.send_json({"datasets": datasets})
+
+        if path == "/api/clips":
+            user = safe_name(qs.get("user", [""])[0])
+            lang = qs.get("lang", [""])[0]
+            dataset = safe_data_type(qs.get("dataset", [""])[0])
+            if not user or lang not in LANG_BY_CODE or not dataset:
+                return self.send_error_json(400, "invalid user/lang/dataset")
+            d = dataset_dir(user, lang, dataset)
+            if not d.exists():
+                return self.send_error_json(404, "dataset not found")
+            idx = load_index(d)
+            clips = []
+            for i, c in enumerate(idx["clips"]):
+                fname = Path(c["audio"]).name
+                clips.append(dict(
+                    c,
+                    index=i + 1,
+                    audio_url=(
+                        "/api/clip-audio?user=" + urllib.parse.quote(user)
+                        + "&lang=" + urllib.parse.quote(lang)
+                        + "&dataset=" + urllib.parse.quote(dataset)
+                        + "&file=" + urllib.parse.quote(fname)
+                    ),
+                ))
+            return self.send_json({"clips": clips, "data_type": idx.get("data_type") or dataset})
+
+        if path == "/api/clip-audio":
+            user = safe_name(qs.get("user", [""])[0])
+            lang = qs.get("lang", [""])[0]
+            dataset = safe_data_type(qs.get("dataset", [""])[0])
+            fname = qs.get("file", [""])[0]
+            if not user or lang not in LANG_BY_CODE or not dataset or not CLIP_FILE_RE.match(fname):
+                return self.send_error_json(400, "invalid user/lang/dataset/file")
+            clip_path = dataset_dir(user, lang, dataset) / "clips" / fname
+            if not clip_path.exists():
+                return self.send_error_json(404, "clip not found")
+            data = clip_path.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "audio/wav")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
 
         if path == "/api/prompt":
             user = safe_name(qs.get("user", [""])[0])
@@ -365,7 +546,7 @@ class Handler(BaseHTTPRequestHandler):
                 idx["note"] = note
             save_index(d, idx)
             datasets = [
-                dict(name=name, **dataset_summary(dd))
+                dict(name=name, **dataset_summary(dd, lang))
                 for name, dd in iter_lang_dataset_dirs(user, lang)
             ]
             return self.send_json({"datasets": datasets})
@@ -388,6 +569,30 @@ class Handler(BaseHTTPRequestHandler):
 
         if path == "/api/recording":
             return self.handle_recording(qs)
+
+        return self.send_error_json(404, "not found")
+
+    def do_DELETE(self):
+        parsed = urllib.parse.urlparse(self.path)
+        path = parsed.path
+        qs = urllib.parse.parse_qs(parsed.query)
+
+        if path == "/api/datasets":
+            user = safe_name(qs.get("user", [""])[0])
+            lang = qs.get("lang", [""])[0]
+            dataset = safe_data_type(qs.get("dataset", [""])[0])
+            if not user or lang not in LANG_BY_CODE or not dataset:
+                return self.send_error_json(400, "invalid user/lang/dataset")
+            d = dataset_dir(user, lang, dataset)
+            if not d.exists():
+                return self.send_error_json(404, "dataset not found")
+            with WRITE_LOCK:
+                shutil.rmtree(d)
+            datasets = [
+                dict(name=name, **dataset_summary(dd, lang))
+                for name, dd in iter_lang_dataset_dirs(user, lang)
+            ]
+            return self.send_json({"datasets": datasets})
 
         return self.send_error_json(404, "not found")
 

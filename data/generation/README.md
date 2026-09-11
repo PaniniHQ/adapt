@@ -24,16 +24,26 @@ on your `PATH` (it already is on this machine).
    without any account setup.
 2. **Datasets** — pick a language, then pick or create a **dataset**:
    a language + data-type combo, e.g. `en-in / conversational`,
-   `en-in / news`, `hi-en / alarm`, `en-in / custom`. The data type is
-   either one of the prompt bank's categories for that language (which
-   also filters which prompts you get — picking "News" only serves you
-   news-register prompts), the special `mixed` type (no filter,
-   round-robins the whole bank), or `custom` (pasted text, no prompt
-   bank). Each dataset can carry a free-text **note** (tap ✎ on its tile,
-   or "edit note" in the Studio header) — use it to record what the set
-   is *for*, e.g. "held out for eval, don't touch" or "mixed with
-   synthetic data X for training run Y". Minutes/clips are tracked per
-   dataset and rolled up per language, per person, and globally.
+   `en-in / news`, `hi-en / assistant_commands`, `en-in / custom`. Each
+   data type is a deliberately small, named choice — picking one filters
+   which prompts you get (picking "News" only serves you news-register
+   prompts) — plus the special `mixed` type (no filter, round-robins the
+   whole bank) where a language has one, or `custom` (pasted text, no
+   prompt bank). The picker shows each data type's source (where the
+   sentences come from), its **pool size** (how many distinct prompts it
+   has — the number of unique clips you can record before it loops back
+   and starts repeating text), and a couple of example prompts before you
+   commit to it. Each dataset can carry a free-text **note** (tap ✎ on its
+   tile, or "edit note" in the Studio header) — use it to record what the
+   set is *for*, e.g. "held out for eval, don't touch" or "mixed with
+   synthetic data X for training run Y". Minutes/clips (and, once
+   recorded, clips-out-of-pool) are tracked per dataset and rolled up per
+   language, per person, and globally. Tap ▤ on a dataset's tile (or "view
+   clips" in the Studio header) to see every recorded clip in a table —
+   audio player, text, category, duration, timestamp. Tap 🗑 on a tile (or
+   "delete dataset" in the Studio header) to permanently delete a dataset
+   — clips, manifest, and all — after a confirmation prompt; this cannot
+   be undone.
 3. **Studio** — for a prompted dataset, prompts come from the matching
    category (or the whole bank, for `mixed`) in `prompts/<lang>.json`;
    once you've read through it, it loops back around. For a `custom`
@@ -72,33 +82,42 @@ files directly, to add more text.
 
 ### Train/eval via data type
 
-Datasets are physically separated by data type (= prompt category) from
-the moment they're recorded, so train/eval separation falls out of the
-same mechanism used for everything else — there's no separate split
-concept to manage. `hi-en` is the clearest example: its prompt bank
-tags entries with a `"split"` field (`"train"` or `"eval"`) *and* a
-category, and the two line up 1:1 — assistant-command categories
-(`alarm`, `reminder`, `calendar`, …) are `train`, and
-conversational/news/question/instruction are `eval`. This is
-deliberate: Hinglish personalization needs the fine-tuning data to
-actually contain code-switched speech (a generic monolingual bank like
-MASSIVE doesn't have that), and the held-out eval set is a *different
-register and vocabulary* from the assistant-command training set, so a
-WER improvement can't be explained by the model having just memorized
-train phrasing. See the top-level README.org for the fuller rationale.
+Datasets are physically separated by data type from the moment they're
+recorded, so train/eval separation falls out of the same mechanism used
+for everything else — there's no separate split concept to manage.
+`hi-en` is the clearest example: its prompt bank tags entries with a
+`"split"` field (`"train"` or `"eval"`) *and* a fine-grained category
+(`alarm`, `reminder`, `calendar`, … for train; `conversational`, `news`,
+`question`, `instruction` for eval), but the app doesn't ask you to pick
+between 14 near-identical categories — `server.py`'s `DATA_TYPE_GROUPS`
+collapses them into the two choices that actually matter:
+`assistant_commands` (all the train categories, round-robinned together)
+and `reading_eval` (all the eval categories). This is deliberate:
+Hinglish personalization needs the fine-tuning data to actually contain
+code-switched speech (a generic monolingual bank like MASSIVE doesn't
+have that), and the held-out eval set is a *different register and
+vocabulary* from the assistant-command training set, so a WER
+improvement can't be explained by the model having just memorized train
+phrasing. See the top-level README.org for the fuller rationale.
 
-Recording into the `alarm` dataset (say) only ever pulls `alarm`-tagged
-prompts, into its own `hi-en/alarm/` folder — so picking datasets by
-category is what gives you the train/eval (or any other) separation,
-per language. The `mixed` data type is the escape hatch for when you
-*want* an unfiltered, round-robin mix across categories in one dataset
-(the original `en-in`/`hi`/`ta` prompt banks have no train/eval concept
-at all, so their datasets are usually `mixed` or single-category).
+Recording into the `assistant_commands` dataset pulls from any of its
+grouped categories, into one `hi-en/assistant_commands/` folder — so
+picking a data type is what gives you the train/eval (or any other)
+separation, per language. Each recorded clip still keeps its original
+fine-grained category (`alarm`, `reminder`, …) in `.index.json` for
+variety/debugging, it's just not something you pick a separate dataset
+for. The `mixed` data type is the escape hatch for languages with no
+`DATA_TYPE_GROUPS` entry and no train/eval concept at all (`en-in`,
+`hi`, `ta` today) — it round-robins the whole bank unfiltered; `hi-en`
+has no `mixed` option since mixing train and eval together would defeat
+the point above.
 
 To add category-tagged prompts, give entries a `"category"` (and
 optionally `"split"`, purely informational) key when generating/editing
 a `prompts/<lang-code>.json` file — see `build_hien()` in
-`prompts/generate_prompts.py` for the pattern.
+`prompts/generate_prompts.py` for the pattern. To change which data
+types a language actually offers (grouping several categories into one,
+or leaving them ungrouped), edit `DATA_TYPE_GROUPS` in `server.py`.
 
 ## On-disk data format
 
@@ -140,18 +159,31 @@ rule).
 
 ## API (used by the frontend, stdlib-only server)
 
-- `GET /api/config` — language list, each with a `data_types` array (the
-  prompt bank's categories, plus `mixed` when there's a bank, plus `custom`)
+- `GET /api/config` — language list, each with a `data_types` array of
+  `{slug, label, source, examples, pool_size}` objects (the language's
+  data types -- see `DATA_TYPE_GROUPS`/`data_type_defs()` in `server.py`
+  -- plus `mixed` when there's an ungrouped bank, plus `custom`, always
+  last). `pool_size` is how many distinct prompts that data type has to
+  draw from (`null` for `custom`, which has no fixed pool) -- the
+  practical cap on how many prompted recordings are unique before it
+  starts repeating text.
 - `GET /api/users`, `POST /api/users {name}`
 - `GET /api/datasets?user=&lang=` — existing datasets for a language, each
-  with `data_type`, `note`, `clips`, `minutes`
+  with `data_type`, `note`, `clips`, `minutes`, `pool_size`
 - `POST /api/datasets {user, lang, data_type, note?}` — create (or re-tag)
   a dataset; `data_type` must be one of that language's `data_types`
+- `DELETE /api/datasets?user=&lang=&dataset=` — permanently delete a
+  dataset (its whole folder: clips, metadata, index) from disk
 - `POST /api/dataset-note {user, lang, dataset, note}` — update a dataset's note
 - `GET /api/prompt?user=&lang=&dataset=` — next unused prompt for that
   dataset, filtered to its `data_type` category (unfiltered for `mixed`,
   `null` for `custom`)
 - `POST /api/recording?user=&lang=&dataset=&promptText=&promptId=&category=`
   with the raw audio bytes as the request body — saves + transcodes a clip
+- `GET /api/clips?user=&lang=&dataset=` — every recorded clip in a dataset
+  (text, category, duration, timestamp, and an `audio_url` to stream it),
+  for the "view clips" table in the UI
+- `GET /api/clip-audio?user=&lang=&dataset=&file=` — streams one clip's
+  WAV bytes (`file` must look like `0001.wav`)
 - `GET /api/stats?user=&lang=` — aggregated minutes/clip counts, including
   a `by_lang_dataset_minutes` breakdown (e.g. `{"hi-en:alarm": 12.4, "hi-en:conversational": 8.1}`)

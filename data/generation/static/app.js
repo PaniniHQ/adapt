@@ -7,10 +7,11 @@
 const app = document.getElementById("app");
 
 const state = {
-  screen: "home", // home | datasets | studio
+  screen: "home", // home | datasets | studio | clips
   user: localStorage.getItem("vs_user") || null,
   lang: localStorage.getItem("vs_lang") || "en-in",
   dataset: localStorage.getItem("vs_dataset") || null, // data-type slug, e.g. "conversational", "mixed", "custom"
+  viewDataset: null, // dataset slug being viewed on the "clips" screen
   config: null,
   currentPrompt: null,
   customText: "",
@@ -84,6 +85,7 @@ async function render() {
   if (state.screen === "home") await renderHome();
   else if (state.screen === "datasets") await renderDatasets();
   else if (state.screen === "studio") await renderStudio();
+  else if (state.screen === "clips") await renderClips();
   const foot = document.createElement("div");
   foot.className = "footer-note";
   foot.textContent = "Recordings are saved locally in data/generation/recordings/ — nothing leaves this machine.";
@@ -184,9 +186,30 @@ async function promptNewUser() {
    (a dataset = one data type: conversational, news, mixed, custom, …)
 --------------------------------------------------------------------- */
 
-const DATA_TYPE_ICONS = { mixed: "🎛️", custom: "✍️" };
+const DATA_TYPE_ICONS = {
+  mixed: "🎛️",
+  custom: "✍️",
+  assistant_commands: "🗣️",
+  reading_eval: "📖",
+  conversational: "💬",
+  news: "📰",
+  question: "❓",
+  instruction: "📋",
+};
 function dataTypeIcon(dt) {
   return DATA_TYPE_ICONS[dt] || "🗂️";
+}
+
+function langDataTypes(lang) {
+  const l = state.config.languages.find((x) => x.code === lang);
+  return (l && l.data_types) || [];
+}
+function dataTypeDef(lang, slug) {
+  return langDataTypes(lang).find((d) => d.slug === slug);
+}
+function dataTypeLabel(lang, slug) {
+  const d = dataTypeDef(lang, slug);
+  return d ? d.label : humanize(slug);
 }
 
 async function renderDatasets() {
@@ -218,7 +241,7 @@ async function renderDatasets() {
   const langWrap = document.createElement("div");
   langWrap.className = "lang-chips";
   state.config.languages.forEach((l) => {
-    const customOnly = !l.data_types.some((d) => d !== "custom");
+    const customOnly = !l.data_types.some((d) => d.slug !== "custom");
     const chip = document.createElement("button");
     chip.className = "chip" + (l.code === state.lang ? " active" : "");
     chip.textContent = l.label + (customOnly ? " · custom only" : "");
@@ -242,23 +265,42 @@ async function renderDatasets() {
 
   const datasets = (await api(`/api/datasets?user=${encodeURIComponent(state.user)}&lang=${encodeURIComponent(state.lang)}`)).datasets;
   for (const ds of datasets) {
+    const slug = ds.data_type || ds.name;
+    const def = dataTypeDef(state.lang, slug);
     const tile = document.createElement("button");
     tile.className = "tile";
-    const noteHtml = ds.note
+    const secondaryHtml = ds.note
       ? `<div class="meta" title="${escapeHtml(ds.note)}">📝 ${escapeHtml(ds.note.length > 60 ? ds.note.slice(0, 57) + "…" : ds.note)}</div>`
-      : `<div class="meta" style="opacity:.6;">no note yet — tap ✎ to add one</div>`;
+      : def
+      ? `<div class="meta muted" title="${escapeHtml(def.source)}">${escapeHtml(def.source.length > 70 ? def.source.slice(0, 67) + "…" : def.source)}</div>`
+      : `<div class="meta muted">no note yet — tap ✎ to add one</div>`;
+    const clipsLabel = ds.pool_size != null ? `${ds.clips} / ${ds.pool_size} clips` : `${ds.clips} clips`;
     tile.innerHTML = `
       <div class="row between">
-        <div class="avatar" style="background:linear-gradient(135deg,#45c4b0,#7c6cf6)">${dataTypeIcon(ds.data_type || ds.name)}</div>
-        <span class="icon-btn note-edit-btn" style="width:28px;height:28px;font-size:13px;">✎</span>
+        <div class="avatar avatar-icon">${dataTypeIcon(slug)}</div>
+        <div class="tile-actions">
+          <span class="icon-btn tiny clips-view-btn" title="View recorded clips">▤</span>
+          <span class="icon-btn tiny note-edit-btn" title="Edit note">✎</span>
+          <span class="icon-btn tiny delete-btn" title="Delete dataset">🗑</span>
+        </div>
       </div>
-      <div class="name">${escapeHtml(humanize(ds.data_type || ds.name))}</div>
-      <div class="meta">${fmtMinutes(ds.minutes)} min · ${ds.clips} clips</div>
-      ${noteHtml}
+      <div class="name">${escapeHtml(dataTypeLabel(state.lang, slug))}</div>
+      <div class="meta">${fmtMinutes(ds.minutes)} min · ${clipsLabel}</div>
+      ${secondaryHtml}
     `;
     tile.querySelector(".note-edit-btn").onclick = (e) => {
       e.stopPropagation();
       editDatasetNote(state.lang, ds.name, ds.note);
+    };
+    tile.querySelector(".clips-view-btn").onclick = (e) => {
+      e.stopPropagation();
+      state.viewDataset = ds.name;
+      state.screen = "clips";
+      render();
+    };
+    tile.querySelector(".delete-btn").onclick = (e) => {
+      e.stopPropagation();
+      deleteDataset(state.lang, ds.name);
     };
     tile.onclick = () => {
       state.dataset = ds.name;
@@ -282,8 +324,8 @@ async function renderDatasets() {
 
   card.appendChild(grid);
 
-  const dtypes = (state.config.languages.find((l) => l.code === state.lang) || {}).data_types || [];
-  if (!dtypes.length || dtypes.every((d) => d === "custom")) {
+  const dtypes = langDataTypes(state.lang);
+  if (!dtypes.length || dtypes.every((d) => d.slug === "custom")) {
     const hint = document.createElement("div");
     hint.className = "record-hint";
     hint.style.marginTop = "10px";
@@ -296,23 +338,38 @@ async function renderDatasets() {
 
 function renderNewDatasetPicker(card, grid, anchorTile) {
   if (document.getElementById("new-dataset-panel")) return;
-  const dtypes = (state.config.languages.find((l) => l.code === state.lang) || {}).data_types || ["custom"];
+  const dtypes = langDataTypes(state.lang);
+  const langLabel = state.config.languages.find((l) => l.code === state.lang)?.label || state.lang;
 
   const panel = document.createElement("div");
   panel.id = "new-dataset-panel";
-  panel.style.cssText = "margin-top:18px;padding:16px;border-radius:14px;background:var(--bg-alt);border:1px solid var(--border);";
-  panel.innerHTML = `<div class="section-label" style="margin:0 0 8px;">Pick a data type for ${escapeHtml(state.config.languages.find((l) => l.code === state.lang)?.label || state.lang)}</div>`;
+  panel.className = "new-dataset-panel";
+  panel.innerHTML = `<div class="section-label" style="margin:0 0 10px;">Pick a data type for ${escapeHtml(langLabel)}</div>`;
 
-  const chipWrap = document.createElement("div");
-  chipWrap.className = "lang-chips";
+  const dtGrid = document.createElement("div");
+  dtGrid.className = "dtype-grid";
   dtypes.forEach((dt) => {
-    const chip = document.createElement("button");
-    chip.className = "chip";
-    chip.textContent = `${dataTypeIcon(dt)} ${humanize(dt)}`;
-    chip.onclick = () => createDataset(dt);
-    chipWrap.appendChild(chip);
+    const opt = document.createElement("button");
+    opt.className = "dtype-card";
+    const examplesHtml = dt.examples.length
+      ? `<ul class="dtype-examples">${dt.examples.map((e) => `<li>${escapeHtml(e)}</li>`).join("")}</ul>`
+      : "";
+    const poolHtml = dt.pool_size != null
+      ? `<div class="dtype-pool">${dt.pool_size} sentence${dt.pool_size === 1 ? "" : "s"} in this pool — that's how many unique clips you can record before it repeats</div>`
+      : `<div class="dtype-pool">No fixed pool — you supply the text each time</div>`;
+    opt.innerHTML = `
+      <div class="dtype-head">
+        <span class="dtype-icon">${dataTypeIcon(dt.slug)}</span>
+        <span class="dtype-name">${escapeHtml(dt.label)}</span>
+      </div>
+      <div class="dtype-source">${escapeHtml(dt.source)}</div>
+      ${poolHtml}
+      ${examplesHtml}
+    `;
+    opt.onclick = () => createDataset(dt.slug);
+    dtGrid.appendChild(opt);
   });
-  panel.appendChild(chipWrap);
+  panel.appendChild(dtGrid);
 
   card.insertBefore(panel, grid.nextSibling);
 }
@@ -347,6 +404,31 @@ async function editDatasetNote(lang, dataset, currentNote) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ user: state.user, lang, dataset, note: note.trim() }),
     });
+    render();
+  } catch (e) {
+    toast(e.message, true);
+  }
+}
+
+async function deleteDataset(lang, dataset) {
+  const label = dataTypeLabel(lang, dataset);
+  const ok = window.confirm(
+    `Delete "${label}"? This permanently removes every recorded clip and the metadata for this dataset from disk. This cannot be undone.`
+  );
+  if (!ok) return;
+  try {
+    await api(`/api/datasets?user=${encodeURIComponent(state.user)}&lang=${encodeURIComponent(lang)}&dataset=${encodeURIComponent(dataset)}`, {
+      method: "DELETE",
+    });
+    if (state.dataset === dataset && state.lang === lang) {
+      state.dataset = null;
+      localStorage.removeItem("vs_dataset");
+      state.screen = "datasets"; // the deleted dataset can no longer be rendered as "studio"
+    }
+    if (state.viewDataset === dataset && state.lang === lang && state.screen === "clips") {
+      state.screen = "datasets";
+    }
+    toast(`Deleted "${label}"`);
     render();
   } catch (e) {
     toast(e.message, true);
@@ -399,7 +481,7 @@ async function renderStudio() {
   app.appendChild(crumbs([
     { label: "Home", onClick: goHome },
     { label: state.user, onClick: () => { state.screen = "datasets"; render(); } },
-    { label: `${state.lang} · ${humanize(state.dataset)}` },
+    { label: `${state.lang} · ${dataTypeLabel(state.lang, state.dataset)}` },
   ]));
 
   const stats = await api(`/api/stats?user=${encodeURIComponent(state.user)}&lang=${encodeURIComponent(state.lang)}`);
@@ -408,11 +490,13 @@ async function renderStudio() {
   state.lastScopeStats = sc;
   const dsStats = sc.datasets[state.dataset] || { minutes: 0, clips: 0, note: "" };
 
+  const clipsValue = dsStats.pool_size != null ? `${dsStats.clips} / ${dsStats.pool_size}` : `${dsStats.clips}`;
+  const clipsLabel = dsStats.pool_size != null ? "clips recorded (of pool)" : "clips in this dataset";
   const stripWrap = document.createElement("div");
   stripWrap.className = "stat-strip";
   stripWrap.innerHTML = `
     <div class="stat-pill"><div class="value">${fmtMinutes(dsStats.minutes)}</div><div class="label">minutes in this dataset</div></div>
-    <div class="stat-pill"><div class="value">${dsStats.clips}</div><div class="label">clips in this dataset</div></div>
+    <div class="stat-pill"><div class="value">${clipsValue}</div><div class="label">${clipsLabel}</div></div>
     <div class="stat-pill"><div class="value">${fmtMinutes(g.total_minutes)}</div><div class="label">total minutes (everyone)</div></div>
   `;
   app.appendChild(stripWrap);
@@ -421,11 +505,20 @@ async function renderStudio() {
   card.className = "card";
 
   const curLang = state.config.languages.find((l) => l.code === state.lang);
+  const dtDef = dataTypeDef(state.lang, state.dataset);
   const headLabel = document.createElement("div");
   headLabel.className = "section-label";
   headLabel.style.marginTop = "0";
-  headLabel.textContent = `${curLang ? curLang.label : state.lang} — ${humanize(state.dataset)}`;
+  headLabel.textContent = `${curLang ? curLang.label : state.lang} — ${dataTypeLabel(state.lang, state.dataset)}`;
   card.appendChild(headLabel);
+
+  if (dtDef && dtDef.source) {
+    const sourceLine = document.createElement("div");
+    sourceLine.className = "record-hint";
+    sourceLine.style.marginTop = "-2px";
+    sourceLine.textContent = dtDef.source;
+    card.appendChild(sourceLine);
+  }
 
   const noteRow = document.createElement("div");
   noteRow.className = "row";
@@ -441,6 +534,25 @@ async function renderStudio() {
   editNoteBtn.onclick = () => editDatasetNote(state.lang, state.dataset, dsStats.note);
   noteRow.appendChild(editNoteBtn);
   card.appendChild(noteRow);
+
+  const toolsRow = document.createElement("div");
+  toolsRow.className = "row";
+  toolsRow.style.marginBottom = "16px";
+  const viewClipsBtn = document.createElement("button");
+  viewClipsBtn.className = "link-btn";
+  viewClipsBtn.textContent = "view clips";
+  viewClipsBtn.onclick = () => {
+    state.viewDataset = state.dataset;
+    state.screen = "clips";
+    render();
+  };
+  toolsRow.appendChild(viewClipsBtn);
+  const deleteDatasetBtn = document.createElement("button");
+  deleteDatasetBtn.className = "link-btn danger";
+  deleteDatasetBtn.textContent = "delete dataset";
+  deleteDatasetBtn.onclick = () => deleteDataset(state.lang, state.dataset);
+  toolsRow.appendChild(deleteDatasetBtn);
+  card.appendChild(toolsRow);
 
   const body = document.createElement("div");
   body.id = "studio-body";
@@ -742,6 +854,75 @@ async function refreshStudioBody() {
   // Cheap full re-render keeps stat pills + prompt bank state in sync.
   // (must go through render() so the app container is cleared first)
   await render();
+}
+
+/* ---------------------------------------------------------------------
+   Clips screen — table of everything recorded in one dataset
+--------------------------------------------------------------------- */
+
+async function renderClips() {
+  const dataset = state.viewDataset;
+  app.appendChild(crumbs([
+    { label: "Home", onClick: goHome },
+    { label: state.user, onClick: () => { state.screen = "datasets"; render(); } },
+    { label: `${state.lang} · ${dataTypeLabel(state.lang, dataset)} · clips` },
+  ]));
+
+  const card = document.createElement("div");
+  card.className = "card";
+
+  let data;
+  try {
+    data = await api(`/api/clips?user=${encodeURIComponent(state.user)}&lang=${encodeURIComponent(state.lang)}&dataset=${encodeURIComponent(dataset)}`);
+  } catch (e) {
+    toast(e.message, true);
+    state.screen = "datasets";
+    return render();
+  }
+  const clips = data.clips;
+
+  const head = document.createElement("div");
+  head.className = "section-label";
+  head.style.marginTop = "0";
+  head.textContent = `${clips.length} clip${clips.length === 1 ? "" : "s"} recorded`;
+  card.appendChild(head);
+
+  if (!clips.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty-state";
+    empty.textContent = "No clips recorded in this dataset yet.";
+    card.appendChild(empty);
+  } else {
+    const tableWrap = document.createElement("div");
+    tableWrap.className = "table-wrap";
+    const table = document.createElement("table");
+    table.className = "clips-table";
+    table.innerHTML = `<thead><tr><th>#</th><th>Audio</th><th>Text</th><th>Category</th><th>Duration</th><th>Recorded</th></tr></thead>`;
+    const tbody = document.createElement("tbody");
+    clips.forEach((c) => {
+      const tr = document.createElement("tr");
+      const recordedAt = (c.recorded_at || "").replace("T", " ");
+      tr.innerHTML = `
+        <td>${c.index}</td>
+        <td></td>
+        <td class="clip-text">${escapeHtml(c.text)}</td>
+        <td>${escapeHtml(c.category || "—")}</td>
+        <td>${c.duration_sec.toFixed(1)}s</td>
+        <td>${escapeHtml(recordedAt)}</td>
+      `;
+      const audio = document.createElement("audio");
+      audio.controls = true;
+      audio.preload = "none";
+      audio.src = c.audio_url;
+      tr.children[1].appendChild(audio);
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    tableWrap.appendChild(table);
+    card.appendChild(tableWrap);
+  }
+
+  app.appendChild(card);
 }
 
 /* ---------------------------------------------------------------------
