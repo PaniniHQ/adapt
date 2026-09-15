@@ -14,7 +14,7 @@ const state = {
   viewDataset: null, // dataset slug being viewed on the "clips" screen
   config: null,
   currentPrompt: null,
-  customText: "",
+  promptHistory: [], // prompts skipped away from in this dataset session, for the "Previous" button
 };
 
 function humanize(slug) {
@@ -284,7 +284,7 @@ async function renderDatasets() {
           <span class="icon-btn tiny delete-btn" title="Delete dataset">🗑</span>
         </div>
       </div>
-      <div class="name">${escapeHtml(dataTypeLabel(state.lang, slug))}</div>
+      <div class="name">${escapeHtml(dataTypeLabel(state.lang, ds.name))}</div>
       <div class="meta">${fmtMinutes(ds.minutes)} min · ${clipsLabel}</div>
       ${secondaryHtml}
     `;
@@ -306,6 +306,7 @@ async function renderDatasets() {
       state.dataset = ds.name;
       localStorage.setItem("vs_dataset", ds.name);
       state.currentPrompt = null;
+      state.promptHistory = [];
       state.screen = "studio";
       render();
     };
@@ -366,7 +367,10 @@ function renderNewDatasetPicker(card, grid, anchorTile) {
       ${poolHtml}
       ${examplesHtml}
     `;
-    opt.onclick = () => createDataset(dt.slug);
+    opt.onclick = () => {
+      if (dt.slug === "custom") promptNewCustomDataset();
+      else createDataset(dt.slug);
+    };
     dtGrid.appendChild(opt);
   });
   panel.appendChild(dtGrid);
@@ -374,20 +378,34 @@ function renderNewDatasetPicker(card, grid, anchorTile) {
   card.insertBefore(panel, grid.nextSibling);
 }
 
-async function createDataset(dataType) {
-  let note = "";
-  if (dataType === "custom" || dataType === "mixed") {
-    note = window.prompt("Optional note for this dataset (what it's for — e.g. \"eval, held out\"):", "") || "";
+async function promptNewCustomDataset() {
+  const name = window.prompt(
+    'Name this custom dataset (e.g. "mybook", "oct-news") — lets you keep several pasted-text pools separate. Leave blank for the default "custom" dataset:',
+    ""
+  );
+  if (name === null) return; // cancelled
+  const note = window.prompt("Optional note for this dataset (what it's for):", "") || "";
+  await createDataset("custom", { name: name.trim(), note });
+}
+
+async function createDataset(dataType, opts) {
+  opts = opts || {};
+  let note = opts.note;
+  if (note === undefined) {
+    note = dataType === "mixed" ? (window.prompt("Optional note for this dataset (what it's for — e.g. \"eval, held out\"):", "") || "") : "";
   }
   try {
-    await api("/api/datasets", {
+    const body = { user: state.user, lang: state.lang, data_type: dataType, note };
+    if (opts.name) body.name = opts.name;
+    const data = await api("/api/datasets", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ user: state.user, lang: state.lang, data_type: dataType, note }),
+      body: JSON.stringify(body),
     });
-    state.dataset = dataType;
-    localStorage.setItem("vs_dataset", dataType);
+    state.dataset = data.created;
+    localStorage.setItem("vs_dataset", data.created);
     state.currentPrompt = null;
+    state.promptHistory = [];
     state.screen = "studio";
     render();
   } catch (e) {
@@ -563,22 +581,22 @@ async function renderStudio() {
 }
 
 function isCustomDataset() {
-  return state.dataset === "custom";
+  // custom dataset folders are always "custom" or "custom_<name>" -- see
+  // slugify_custom_name() / the "custom" branch of POST /api/datasets
+  return state.dataset === "custom" || (state.dataset && state.dataset.startsWith("custom_"));
 }
 
 async function renderStudioBody(card) {
   const body = card.querySelector("#studio-body");
   body.innerHTML = "";
 
-  if (!isCustomDataset()) {
-    if (!state.currentPrompt) {
-      const data = await api(`/api/prompt?user=${encodeURIComponent(state.user)}&lang=${encodeURIComponent(state.lang)}&dataset=${encodeURIComponent(state.dataset)}`);
-      state.currentPrompt = data.prompt;
-    }
-    body.appendChild(renderPromptCard());
-  } else {
-    body.appendChild(renderCustomTextArea());
+  if (!state.currentPrompt) {
+    const data = await api(`/api/prompt?user=${encodeURIComponent(state.user)}&lang=${encodeURIComponent(state.lang)}&dataset=${encodeURIComponent(state.dataset)}`);
+    state.currentPrompt = data.prompt;
   }
+  body.appendChild(renderPromptCard());
+  if (state.currentPrompt || state.promptHistory.length) body.appendChild(renderSkipRow());
+  if (isCustomDataset()) body.appendChild(renderAddTextPanel());
 
   body.appendChild(renderRecordZone());
 }
@@ -587,23 +605,49 @@ function renderPromptCard() {
   const wrap = document.createElement("div");
   if (!state.currentPrompt) {
     wrap.className = "prompt-card empty";
-    wrap.innerHTML = `<div class="text">No prompts left to show. Go back and pick the "Custom" dataset for pasted text, or add sentences to prompts/${state.lang}.json.</div>`;
+    const msg = isCustomDataset()
+      ? "No text left in this pool. Paste more below to keep going."
+      : `No prompts left to show. Go back and pick the "Custom" dataset for pasted text, or add sentences to prompts/${state.lang}.json.`;
+    wrap.innerHTML = `<div class="text">${escapeHtml(msg)}</div>`;
     return wrap;
   }
   wrap.className = "prompt-card";
-  const cat = document.createElement("div");
-  cat.style.cssText = "font-size:12px;color:var(--text-faint);text-transform:uppercase;letter-spacing:.08em;margin-bottom:14px;font-weight:700;";
-  cat.textContent = state.currentPrompt.category;
   const inner = document.createElement("div");
   inner.style.display = "flex";
   inner.style.flexDirection = "column";
   inner.style.alignItems = "center";
   inner.style.gap = "16px";
-  inner.appendChild(cat);
+  if (state.currentPrompt.category) {
+    const cat = document.createElement("div");
+    cat.style.cssText = "font-size:12px;color:var(--text-faint);text-transform:uppercase;letter-spacing:.08em;margin-bottom:14px;font-weight:700;";
+    cat.textContent = state.currentPrompt.category;
+    inner.appendChild(cat);
+  }
+  if (state.currentPrompt.skipped) {
+    const badge = document.createElement("div");
+    badge.className = "skip-badge";
+    badge.textContent = "↩ previously skipped — showing it again now that everything else has had a turn";
+    inner.appendChild(badge);
+  }
   const text = document.createElement("div");
   text.className = "text";
+  text.contentEditable = "true";
+  text.spellcheck = false;
   text.textContent = state.currentPrompt.text;
+  text.oninput = () => {
+    // wired straight into state -- whatever's on screen when you hit
+    // "Save clip" is exactly what gets written as this clip's text
+    state.currentPrompt.text = text.textContent;
+  };
+  text.onkeydown = (e) => {
+    if (e.key === "Enter") e.preventDefault(); // keep it one line, no <div>-per-line contenteditable mess
+  };
   inner.appendChild(text);
+
+  const editHint = document.createElement("div");
+  editHint.className = "edit-hint";
+  editHint.textContent = "Tap the text to fix a typo before recording";
+  inner.appendChild(editHint);
 
   const previewBtn = document.createElement("button");
   previewBtn.className = "icon-btn";
@@ -616,21 +660,106 @@ function renderPromptCard() {
   return wrap;
 }
 
-function renderCustomTextArea() {
+function renderSkipRow() {
+  const row = document.createElement("div");
+  row.className = "row";
+  row.style.justifyContent = "center";
+  row.style.gap = "18px";
+  row.style.marginBottom = "10px";
+  if (state.promptHistory.length) {
+    const backBtn = document.createElement("button");
+    backBtn.className = "link-btn";
+    backBtn.textContent = "◀ Previous";
+    backBtn.onclick = goToPreviousPrompt;
+    row.appendChild(backBtn);
+  }
+  if (state.currentPrompt) {
+    const btn = document.createElement("button");
+    btn.className = "link-btn";
+    btn.textContent = "⏭ Skip this line — show another";
+    btn.onclick = skipPrompt;
+    row.appendChild(btn);
+  }
+  return row;
+}
+
+async function skipPrompt() {
+  if (!state.currentPrompt || recordingBusy) return;
+  const skipped = state.currentPrompt;
+  try {
+    const data = await api("/api/prompt-skip", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ user: state.user, lang: state.lang, dataset: state.dataset, promptId: skipped.id }),
+    });
+    state.promptHistory.push(skipped);
+    state.currentPrompt = data.next_prompt;
+    clearReview();
+    await refreshStudioBody();
+  } catch (e) {
+    toast(e.message, true);
+  }
+}
+
+async function goToPreviousPrompt() {
+  if (!state.promptHistory.length || recordingBusy) return;
+  const prev = state.promptHistory.pop();
+  try {
+    await api("/api/prompt-unskip", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ user: state.user, lang: state.lang, dataset: state.dataset, promptId: prev.id }),
+    });
+  } catch (e) {
+    toast(e.message, true);
+  }
+  state.currentPrompt = { ...prev, skipped: false };
+  clearReview();
+  await refreshStudioBody();
+}
+
+function renderAddTextPanel() {
   const wrap = document.createElement("div");
   wrap.style.marginTop = "16px";
+  wrap.style.marginBottom = "8px";
   const label = document.createElement("div");
   label.className = "record-hint";
   label.style.marginBottom = "8px";
-  label.textContent = "Paste a sentence or two (from a news site, a book, or your own words), then record yourself reading it.";
+  label.textContent = "Add text to this dataset's pool (a news article, a book excerpt, anything) — it's split into sentences and saved, so you can add more any time and pick up where you left off.";
   wrap.appendChild(label);
   const ta = document.createElement("textarea");
   ta.className = "custom-text";
-  ta.placeholder = "Type or paste text here…";
-  ta.value = state.customText;
-  ta.oninput = () => { state.customText = ta.value; };
+  ta.placeholder = "Paste text here…";
   wrap.appendChild(ta);
+  const btn = document.createElement("button");
+  btn.className = "btn ghost";
+  btn.style.marginTop = "8px";
+  btn.textContent = "+ Add to pool";
+  btn.onclick = () => addCustomText(ta, btn);
+  wrap.appendChild(btn);
   return wrap;
+}
+
+async function addCustomText(ta, btn) {
+  const text = ta.value.trim();
+  if (!text) {
+    toast("Paste some text first", true);
+    return;
+  }
+  btn.disabled = true;
+  try {
+    const data = await api("/api/custom-text", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ user: state.user, lang: state.lang, dataset: state.dataset, text }),
+    });
+    toast(`Added ${data.added} line${data.added === 1 ? "" : "s"} to the pool`);
+    if (!state.currentPrompt) state.currentPrompt = data.next_prompt;
+    await refreshStudioBody();
+  } catch (e) {
+    toast(e.message, true);
+    btn.disabled = false;
+  }
 }
 
 const BCP47 = { "en-in": "en-IN", hi: "hi-IN", "hi-en": "hi-IN" };
@@ -650,7 +779,6 @@ function speakPreview(text, lang) {
 }
 
 function currentPromptText() {
-  if (isCustomDataset()) return state.customText.trim();
   return state.currentPrompt ? state.currentPrompt.text : "";
 }
 
@@ -694,6 +822,7 @@ function clearReview() {
 
 const MAX_RECORD_MS = 60000; // safety cap so a stuck stop button can't record forever
 let recordingBusy = false; // true while starting up (getUserMedia in flight) or actively recording
+let stopRequestedDuringStartup = false; // set if the user taps stop while still starting up
 
 async function toggleRecording() {
   const btn = document.getElementById("record-btn");
@@ -707,7 +836,15 @@ async function toggleRecording() {
     return;
   }
 
-  if (recordingBusy) return; // a start is already in flight -- ignore the extra tap
+  if (recordingBusy) {
+    // A start is already in flight (mic permission / getUserMedia hasn't resolved yet).
+    // Previously this tap was just dropped, so a "stop" pressed in that narrow window
+    // was silently lost and the recording kept going once it actually started -- exactly
+    // the "starts but won't stop" symptom when the mic takes a moment to spin up. Remember
+    // the request and honor it the instant recording actually begins.
+    stopRequestedDuringStartup = true;
+    return;
+  }
 
   const text = currentPromptText();
   if (!text) {
@@ -716,54 +853,81 @@ async function toggleRecording() {
   }
 
   recordingBusy = true;
-  btn.disabled = true;
+  stopRequestedDuringStartup = false;
+  document.getElementById("record-hint").textContent = "Starting…";
   let stream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: true });
   } catch (e) {
     toast("Microphone access denied or unavailable", true);
     recordingBusy = false;
-    btn.disabled = false;
+    stopRequestedDuringStartup = false;
+    document.getElementById("record-hint").textContent = "Tap to start recording, tap again to stop";
     return;
   }
 
-  const mimeType = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus"]
-    .find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || "";
+  let maxDurationTimeout;
+  try {
+    const mimeType = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus"]
+      .find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || "";
 
-  recordedChunks = [];
-  mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
-  mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) recordedChunks.push(e.data); };
-  mediaRecorder.onstop = () => {
+    recordedChunks = [];
+    mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+    mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) recordedChunks.push(e.data); };
+    mediaRecorder.onstop = () => {
+      stream.getTracks().forEach((t) => t.stop());
+      clearInterval(recordTimerInterval);
+      clearTimeout(maxDurationTimeout);
+      recordingBusy = false;
+      const durationMs = Date.now() - recordStartTime;
+      const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || "audio/webm" });
+      lastBlob = blob;
+      lastBlobUrl = URL.createObjectURL(blob);
+      btn.classList.remove("recording");
+      document.getElementById("record-hint").textContent = "Tap to start recording, tap again to stop";
+      showReview(durationMs);
+    };
+    mediaRecorder.onerror = () => {
+      // Something went wrong mid-recording (device error, etc). Without this, the button
+      // could be left stuck showing "recording" forever since onstop might never fire.
+      stream.getTracks().forEach((t) => t.stop());
+      clearInterval(recordTimerInterval);
+      clearTimeout(maxDurationTimeout);
+      recordingBusy = false;
+      btn.classList.remove("recording");
+      document.getElementById("record-hint").textContent = "Tap to start recording, tap again to stop";
+      toast("Recording failed -- please try again", true);
+    };
+
+    mediaRecorder.start();
+  } catch (e) {
     stream.getTracks().forEach((t) => t.stop());
-    clearInterval(recordTimerInterval);
-    clearTimeout(maxDurationTimeout);
     recordingBusy = false;
-    btn.disabled = false;
-    const durationMs = Date.now() - recordStartTime;
-    const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || "audio/webm" });
-    lastBlob = blob;
-    lastBlobUrl = URL.createObjectURL(blob);
-    btn.classList.remove("recording");
+    stopRequestedDuringStartup = false;
     document.getElementById("record-hint").textContent = "Tap to start recording, tap again to stop";
-    showReview(durationMs);
-  };
+    toast("Could not start recording -- please try again", true);
+    return;
+  }
 
-  mediaRecorder.start();
   recordStartTime = Date.now();
-  recordingBusy = true;
-  btn.disabled = false;
   btn.classList.add("recording");
   document.getElementById("record-hint").textContent = "Recording… tap to stop";
   recordTimerInterval = setInterval(() => {
     const secs = ((Date.now() - recordStartTime) / 1000).toFixed(1);
-    document.getElementById("record-timer").textContent = `${secs}s`;
+    const el = document.getElementById("record-timer");
+    if (el) el.textContent = `${secs}s`;
   }, 100);
-  const maxDurationTimeout = setTimeout(() => {
+  maxDurationTimeout = setTimeout(() => {
     if (mediaRecorder && mediaRecorder.state === "recording") {
       toast(`Auto-stopped at ${MAX_RECORD_MS / 1000}s`, true);
       mediaRecorder.stop();
     }
   }, MAX_RECORD_MS);
+
+  if (stopRequestedDuringStartup) {
+    stopRequestedDuringStartup = false;
+    mediaRecorder.stop();
+  }
 }
 
 function showReview(durationMs) {
@@ -795,13 +959,7 @@ function showReview(durationMs) {
   const discardBtn = document.createElement("button");
   discardBtn.className = "btn danger";
   discardBtn.textContent = "✕ Discard & skip";
-  discardBtn.onclick = async () => {
-    clearReview();
-    if (!isCustomDataset()) {
-      state.currentPrompt = null;
-      await refreshStudioBody();
-    }
-  };
+  discardBtn.onclick = skipPrompt;
   actions.appendChild(discardBtn);
 
   panel.appendChild(actions);
@@ -822,9 +980,9 @@ async function saveClip(durationMs, btnEl) {
       promptText: text,
       durationMs: String(durationMs),
     });
-    if (!isCustomDataset() && state.currentPrompt) {
+    if (state.currentPrompt) {
       params.set("promptId", state.currentPrompt.id);
-      params.set("category", state.currentPrompt.category);
+      if (state.currentPrompt.category) params.set("category", state.currentPrompt.category);
     }
     const res = await fetch(`/api/recording?${params.toString()}`, {
       method: "POST",
@@ -837,11 +995,7 @@ async function saveClip(durationMs, btnEl) {
     const dsMinutes = (data.stats.scope.datasets[state.dataset] || {}).minutes || 0;
     toast(`Saved (${data.duration_sec.toFixed(1)}s) — ${dsMinutes.toFixed(1)} min in this dataset`);
     clearReview();
-    if (!isCustomDataset()) {
-      state.currentPrompt = data.next_prompt;
-    } else {
-      state.customText = "";
-    }
+    state.currentPrompt = data.next_prompt;
     await refreshStudioBody();
   } catch (e) {
     toast(e.message, true);

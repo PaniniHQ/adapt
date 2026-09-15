@@ -180,7 +180,13 @@ def data_type_defs(lang):
     defs.append({
         "slug": "custom",
         "label": "Custom",
-        "source": "Paste your own text -- a news paragraph, a book excerpt, anything -- and read that instead. No prompt bank.",
+        "source": (
+            "Paste your own text -- a news paragraph, a book excerpt, anything. "
+            "It's split into sentences and saved as a queue you read one at a "
+            "time, so you can add more text or come back later and pick up "
+            "where you left off. You can also create several named custom "
+            "datasets to keep different texts separate."
+        ),
         "examples": [],
         "pool_size": None,
     })
@@ -239,6 +245,37 @@ def safe_data_type(dt):
     return dt
 
 
+CUSTOM_SLUG_STRIP_RE = re.compile(r"[^a-z0-9_-]+")
+
+
+def slugify_custom_name(raw):
+    """Turn a user-typed name ("My Book!") into a filesystem-safe slug
+    ("my_book") for naming a custom dataset folder, or None if nothing
+    usable was typed (falls back to the plain "custom" folder)."""
+    s = (raw or "").strip().lower().replace(" ", "_")
+    s = CUSTOM_SLUG_STRIP_RE.sub("", s).strip("_-")
+    return s[:40] or None
+
+
+SENT_SPLIT_RE = re.compile(r"(?<=[.!?।])\s+")
+
+
+def split_into_chunks(text):
+    """Split pasted custom text into one utterance per sentence (also
+    breaking on blank lines / paragraph boundaries), for recording one at
+    a time. । is the Hindi/Sanskrit danda sentence-terminator."""
+    chunks = []
+    for para in text.splitlines():
+        para = para.strip()
+        if not para:
+            continue
+        for sent in SENT_SPLIT_RE.split(para):
+            sent = sent.strip()
+            if sent:
+                chunks.append(sent)
+    return chunks
+
+
 def user_dir(user):
     return RECORDINGS_DIR / user
 
@@ -261,8 +298,9 @@ def load_index(d):
         idx = json.loads(p.read_text(encoding="utf-8"))
         idx.setdefault("note", "")
         idx.setdefault("data_type", None)
+        idx.setdefault("skipped_prompt_ids", [])
         return idx
-    return {"clips": [], "used_prompt_ids": [], "note": "", "data_type": None}
+    return {"clips": [], "used_prompt_ids": [], "skipped_prompt_ids": [], "note": "", "data_type": None}
 
 
 def save_index(d, idx):
@@ -307,7 +345,12 @@ def dataset_summary(d, lang=None):
         "seconds": secs,
     }
     if lang is not None:
-        summary["pool_size"] = data_type_pool_size(lang, idx.get("data_type") or d.name)
+        dt = idx.get("data_type") or d.name
+        if dt == "custom":
+            n = len(idx.get("custom_chunks", []))
+            summary["pool_size"] = n or None
+        else:
+            summary["pool_size"] = data_type_pool_size(lang, dt)
     return summary
 
 
@@ -359,11 +402,29 @@ def scope_stats(user, lang):
 
 
 def pick_prompt(user, lang, dataset):
+    """Pick the next prompt to show. Lines the user has hit "skip" on are
+    persisted in skipped_prompt_ids and set aside -- they don't come back
+    around until every other not-yet-recorded line has been shown at least
+    once, at which point they're served (flagged "skipped": True so the UI
+    can say so) rather than dead-ending the session."""
     d = dataset_dir(user, lang, dataset)
     idx = load_index(d)
     data_type = idx.get("data_type") or dataset
+    skipped = set(idx.get("skipped_prompt_ids", []))
+
     if data_type == "custom":
+        chunks = idx.get("custom_chunks", [])
+        used = set(idx.get("used_prompt_ids", []))
+        fresh = [c for c in chunks if c["id"] not in used and c["id"] not in skipped]
+        if fresh:
+            return {"id": fresh[0]["id"], "text": fresh[0]["text"], "category": None, "skipped": False}
+        held_back = [c for c in chunks if c["id"] not in used and c["id"] in skipped]
+        if held_back:
+            return {"id": held_back[0]["id"], "text": held_back[0]["text"], "category": None, "skipped": True}
+        # no auto-relap here (unlike the prompt banks below) -- a
+        # finished custom pool just waits for more pasted text
         return None
+
     prompts = load_prompts(lang)
     cats = data_type_categories(lang, data_type)
     if cats is not None:
@@ -371,14 +432,18 @@ def pick_prompt(user, lang, dataset):
     if not prompts:
         return None
     used = set(idx.get("used_prompt_ids", []))
-    remaining = [p for p in prompts if p["id"] not in used]
-    if not remaining:
-        # exhausted the bank -- start a fresh lap so recording can continue
-        used = set()
-        remaining = prompts
-        idx["used_prompt_ids"] = []
-        save_index(d, idx)
-    return remaining[0]
+    fresh = [p for p in prompts if p["id"] not in used and p["id"] not in skipped]
+    if fresh:
+        return dict(fresh[0], skipped=False)
+    held_back = [p for p in prompts if p["id"] not in used and p["id"] in skipped]
+    if held_back:
+        return dict(held_back[0], skipped=True)
+    # exhausted the bank (including anything held back as skipped) --
+    # start a fresh lap so recording can continue
+    idx["used_prompt_ids"] = []
+    idx["skipped_prompt_ids"] = []
+    save_index(d, idx)
+    return dict(prompts[0], skipped=False)
 
 
 def ffmpeg_to_wav(src_path, dst_path):
@@ -534,11 +599,19 @@ class Handler(BaseHTTPRequestHandler):
             lang = data.get("lang", "")
             data_type = safe_data_type(data.get("data_type", ""))
             note = (data.get("note") or "").strip()
+            custom_name = data.get("name", "")
             if not user or lang not in LANG_BY_CODE or not data_type:
                 return self.send_error_json(400, "invalid user/lang/data_type")
             if data_type not in valid_data_types(lang):
                 return self.send_error_json(400, f"invalid data_type for {lang} -- must be one of {valid_data_types(lang)}")
-            d = dataset_dir(user, lang, data_type)
+            if data_type == "custom":
+                # a name lets several custom (pasted-text) datasets coexist,
+                # each its own folder/pool -- e.g. "custom_mybook", "custom_oct_news"
+                slug = slugify_custom_name(custom_name)
+                folder = f"custom_{slug}" if slug else "custom"
+            else:
+                folder = data_type
+            d = dataset_dir(user, lang, folder)
             d.mkdir(parents=True, exist_ok=True)
             idx = load_index(d)
             idx["data_type"] = data_type
@@ -549,7 +622,7 @@ class Handler(BaseHTTPRequestHandler):
                 dict(name=name, **dataset_summary(dd, lang))
                 for name, dd in iter_lang_dataset_dirs(user, lang)
             ]
-            return self.send_json({"datasets": datasets})
+            return self.send_json({"datasets": datasets, "created": folder})
 
         if path == "/api/dataset-note":
             data = self.read_json()
@@ -566,6 +639,73 @@ class Handler(BaseHTTPRequestHandler):
             idx["note"] = note
             save_index(d, idx)
             return self.send_json({"note": note})
+
+        if path == "/api/custom-text":
+            data = self.read_json()
+            user = safe_name(data.get("user", ""))
+            lang = data.get("lang", "")
+            dataset = safe_data_type(data.get("dataset", ""))
+            text = (data.get("text") or "").strip()
+            if not user or lang not in LANG_BY_CODE or not dataset or not text:
+                return self.send_error_json(400, "invalid user/lang/dataset/text")
+            d = dataset_dir(user, lang, dataset)
+            if not d.exists():
+                return self.send_error_json(404, "dataset not found")
+            with WRITE_LOCK:
+                idx = load_index(d)
+                if (idx.get("data_type") or dataset) != "custom":
+                    return self.send_error_json(400, "not a custom dataset")
+                chunks = split_into_chunks(text)
+                if not chunks:
+                    return self.send_error_json(400, "no readable text found")
+                next_id = idx.get("custom_next_id", 1)
+                new_chunks = []
+                for sent in chunks:
+                    new_chunks.append({"id": f"custom-{next_id:04d}", "text": sent})
+                    next_id += 1
+                idx.setdefault("custom_chunks", []).extend(new_chunks)
+                idx["custom_next_id"] = next_id
+                save_index(d, idx)
+            next_prompt = pick_prompt(user, lang, dataset)
+            return self.send_json({"added": len(new_chunks), "next_prompt": next_prompt})
+
+        if path == "/api/prompt-skip":
+            data = self.read_json()
+            user = safe_name(data.get("user", ""))
+            lang = data.get("lang", "")
+            dataset = safe_data_type(data.get("dataset", ""))
+            prompt_id = (data.get("promptId") or "").strip()
+            if not user or lang not in LANG_BY_CODE or not dataset or not prompt_id:
+                return self.send_error_json(400, "invalid user/lang/dataset/promptId")
+            d = dataset_dir(user, lang, dataset)
+            if not d.exists():
+                return self.send_error_json(404, "dataset not found")
+            with WRITE_LOCK:
+                idx = load_index(d)
+                skipped = set(idx.get("skipped_prompt_ids", []))
+                skipped.add(prompt_id)
+                idx["skipped_prompt_ids"] = sorted(skipped)
+                save_index(d, idx)
+            return self.send_json({"next_prompt": pick_prompt(user, lang, dataset)})
+
+        if path == "/api/prompt-unskip":
+            data = self.read_json()
+            user = safe_name(data.get("user", ""))
+            lang = data.get("lang", "")
+            dataset = safe_data_type(data.get("dataset", ""))
+            prompt_id = (data.get("promptId") or "").strip()
+            if not user or lang not in LANG_BY_CODE or not dataset or not prompt_id:
+                return self.send_error_json(400, "invalid user/lang/dataset/promptId")
+            d = dataset_dir(user, lang, dataset)
+            if not d.exists():
+                return self.send_error_json(404, "dataset not found")
+            with WRITE_LOCK:
+                idx = load_index(d)
+                skipped = set(idx.get("skipped_prompt_ids", []))
+                skipped.discard(prompt_id)
+                idx["skipped_prompt_ids"] = sorted(skipped)
+                save_index(d, idx)
+            return self.send_json({"ok": True})
 
         if path == "/api/recording":
             return self.handle_recording(qs)
@@ -658,6 +798,10 @@ class Handler(BaseHTTPRequestHandler):
                 used = set(idx.get("used_prompt_ids", []))
                 used.add(prompt_id)
                 idx["used_prompt_ids"] = sorted(used)
+                skipped = set(idx.get("skipped_prompt_ids", []))
+                if prompt_id in skipped:
+                    skipped.discard(prompt_id)
+                    idx["skipped_prompt_ids"] = sorted(skipped)
             save_index(d, idx)
 
         next_prompt = pick_prompt(user, lang, dataset)
