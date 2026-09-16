@@ -821,18 +821,55 @@ function clearReview() {
 }
 
 const MAX_RECORD_MS = 60000; // safety cap so a stuck stop button can't record forever
+const MIN_RECORD_MS = 400; // Chrome/Firefox can silently never fire MediaRecorder's "stop" event
+// if stop() is called before the mic has delivered its first chunk of audio -- easy to hit with
+// a quick record-then-stop tap on real hardware (confirmed via [rec-debug] logging: stop() was
+// called, state went to "inactive", but onstop never fired, leaving the button stuck forever).
+// Defer the real stop() call until this much time has passed so there's always data to flush.
+const STOP_WATCHDOG_MS = 4000; // belt-and-suspenders: force the UI back to idle if stop() was
+// called but "stop" still never arrives, for whatever reason.
 let recordingBusy = false; // true while starting up (getUserMedia in flight) or actively recording
 let stopRequestedDuringStartup = false; // set if the user taps stop while still starting up
+let pendingStopTimeout = null; // set while a stop tap is waiting out MIN_RECORD_MS
+let stopWatchdog = null;
+
+function resetRecordingUI() {
+  const btn = document.getElementById("record-btn");
+  const hint = document.getElementById("record-hint");
+  if (btn) btn.classList.remove("recording");
+  if (hint) hint.textContent = "Tap to start recording, tap again to stop";
+}
+
+function requestStop() {
+  clearTimeout(pendingStopTimeout);
+  pendingStopTimeout = null;
+  try {
+    mediaRecorder.stop();
+  } catch (e) {
+    // already stopping/stopped -- nothing to do
+  }
+  clearTimeout(stopWatchdog);
+  stopWatchdog = setTimeout(() => {
+    if (recordingBusy && mediaRecorder && mediaRecorder.state !== "recording") {
+      recordingBusy = false;
+      resetRecordingUI();
+      toast("Recording didn't stop cleanly -- please try again", true);
+    }
+  }, STOP_WATCHDOG_MS);
+}
+
+function scheduleOrStop() {
+  const elapsed = Date.now() - recordStartTime;
+  if (elapsed < MIN_RECORD_MS) {
+    if (!pendingStopTimeout) pendingStopTimeout = setTimeout(requestStop, MIN_RECORD_MS - elapsed);
+  } else if (!pendingStopTimeout) {
+    requestStop();
+  }
+}
 
 async function toggleRecording() {
-  const btn = document.getElementById("record-btn");
-
   if (mediaRecorder && mediaRecorder.state === "recording") {
-    try {
-      mediaRecorder.stop();
-    } catch (e) {
-      // already stopping/stopped -- nothing to do
-    }
+    scheduleOrStop();
     return;
   }
 
@@ -868,38 +905,55 @@ async function toggleRecording() {
 
   let maxDurationTimeout;
   try {
-    const mimeType = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus"]
+    // Ogg/opus is tried first because it's Firefox's native MediaRecorder format --
+    // Firefox also reports support for webm/opus, but that path is the one that hit the
+    // "stop() called, state goes to inactive, but the stop event never fires" bug above
+    // (reproduced consistently on Firefox, never on Chromium). Chrome doesn't support
+    // recording to ogg at all, so isTypeSupported() naturally falls through to webm there.
+    const mimeType = ["audio/ogg;codecs=opus", "audio/webm;codecs=opus", "audio/webm"]
       .find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || "";
+    console.log("[rec-debug] chosen mimeType:", JSON.stringify(mimeType));
 
     recordedChunks = [];
     mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
-    mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) recordedChunks.push(e.data); };
+    mediaRecorder.ondataavailable = (e) => {
+      console.log("[rec-debug] dataavailable, size:", e.data.size, "type:", e.data.type);
+      if (e.data.size > 0) recordedChunks.push(e.data);
+    };
     mediaRecorder.onstop = () => {
+      console.log("[rec-debug] onstop fired. chunks:", recordedChunks.length, "totalBytes:", recordedChunks.reduce((n, c) => n + c.size, 0), "mediaRecorder.mimeType:", mediaRecorder.mimeType);
+      clearTimeout(stopWatchdog);
       stream.getTracks().forEach((t) => t.stop());
       clearInterval(recordTimerInterval);
       clearTimeout(maxDurationTimeout);
       recordingBusy = false;
       const durationMs = Date.now() - recordStartTime;
       const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || "audio/webm" });
+      console.log("[rec-debug] blob built. size:", blob.size, "type:", blob.type);
       lastBlob = blob;
       lastBlobUrl = URL.createObjectURL(blob);
-      btn.classList.remove("recording");
-      document.getElementById("record-hint").textContent = "Tap to start recording, tap again to stop";
+      resetRecordingUI();
       showReview(durationMs);
     };
-    mediaRecorder.onerror = () => {
+    mediaRecorder.onerror = (e) => {
+      console.log("[rec-debug] onerror fired", e && e.error);
       // Something went wrong mid-recording (device error, etc). Without this, the button
       // could be left stuck showing "recording" forever since onstop might never fire.
+      clearTimeout(stopWatchdog);
       stream.getTracks().forEach((t) => t.stop());
       clearInterval(recordTimerInterval);
       clearTimeout(maxDurationTimeout);
       recordingBusy = false;
-      btn.classList.remove("recording");
-      document.getElementById("record-hint").textContent = "Tap to start recording, tap again to stop";
+      resetRecordingUI();
       toast("Recording failed -- please try again", true);
     };
 
-    mediaRecorder.start();
+    // A timeslice makes the recorder emit chunks continuously instead of buffering
+    // everything internally for a single flush on stop() -- Firefox's flush-on-stop
+    // path is the one that was silently dropping the "stop" event entirely (reproduced
+    // consistently on Firefox above). With data already flowing, stop() has something
+    // to finalize immediately regardless of browser.
+    mediaRecorder.start(250);
   } catch (e) {
     stream.getTracks().forEach((t) => t.stop());
     recordingBusy = false;
@@ -910,7 +964,7 @@ async function toggleRecording() {
   }
 
   recordStartTime = Date.now();
-  btn.classList.add("recording");
+  document.getElementById("record-btn").classList.add("recording");
   document.getElementById("record-hint").textContent = "Recording… tap to stop";
   recordTimerInterval = setInterval(() => {
     const secs = ((Date.now() - recordStartTime) / 1000).toFixed(1);
@@ -920,13 +974,13 @@ async function toggleRecording() {
   maxDurationTimeout = setTimeout(() => {
     if (mediaRecorder && mediaRecorder.state === "recording") {
       toast(`Auto-stopped at ${MAX_RECORD_MS / 1000}s`, true);
-      mediaRecorder.stop();
+      scheduleOrStop();
     }
   }, MAX_RECORD_MS);
 
   if (stopRequestedDuringStartup) {
     stopRequestedDuringStartup = false;
-    mediaRecorder.stop();
+    scheduleOrStop();
   }
 }
 
@@ -936,9 +990,48 @@ function showReview(durationMs) {
   const panel = document.createElement("div");
   panel.className = "review-panel";
 
+  console.log("[rec-debug] showReview. lastBlob size:", lastBlob && lastBlob.size, "type:", lastBlob && lastBlob.type);
   const audio = document.createElement("audio");
   audio.controls = true;
-  audio.src = lastBlobUrl;
+  ["error", "loadedmetadata", "canplay", "play", "playing", "pause", "stalled", "waiting", "suspend", "abort", "ended"].forEach((evt) => {
+    audio.addEventListener(evt, () => {
+      console.log(`[rec-debug] audio event: ${evt}`, {
+        duration: audio.duration, currentTime: audio.currentTime, readyState: audio.readyState,
+        networkState: audio.networkState, errorCode: audio.error && audio.error.code,
+        buffered: audio.buffered.length ? `${audio.buffered.start(0)}-${audio.buffered.end(audio.buffered.length - 1)}` : "(empty)",
+      });
+    });
+  });
+
+  // A plain blob: URL of a raw MediaRecorder webm has no duration/seek index (it's a
+  // streaming-style container, not a seekable file), which can leave playback and the
+  // seek bar permanently stuck even though the bytes are valid. MediaSource is the
+  // mechanism actually built for playing this kind of "no known duration" stream, so
+  // route through it when available instead of patching the raw blob with seek tricks.
+  // Saved clips don't need this -- ffmpeg rebuilds a proper container on save.
+  if (window.MediaSource && lastBlob && MediaSource.isTypeSupported(lastBlob.type)) {
+    const mediaSource = new MediaSource();
+    if (lastBlobUrl) URL.revokeObjectURL(lastBlobUrl);
+    lastBlobUrl = URL.createObjectURL(mediaSource);
+    audio.src = lastBlobUrl;
+    mediaSource.addEventListener("sourceopen", async () => {
+      try {
+        const sourceBuffer = mediaSource.addSourceBuffer(lastBlob.type);
+        const buf = await lastBlob.arrayBuffer();
+        sourceBuffer.addEventListener("updateend", () => {
+          if (mediaSource.readyState === "open") mediaSource.endOfStream();
+        }, { once: true });
+        sourceBuffer.appendBuffer(buf);
+      } catch (e) {
+        console.log("[rec-debug] MediaSource playback setup failed, falling back to blob URL", e);
+        if (lastBlobUrl) URL.revokeObjectURL(lastBlobUrl);
+        lastBlobUrl = URL.createObjectURL(lastBlob);
+        audio.src = lastBlobUrl;
+      }
+    }, { once: true });
+  } else {
+    audio.src = lastBlobUrl;
+  }
   panel.appendChild(audio);
 
   const actions = document.createElement("div");

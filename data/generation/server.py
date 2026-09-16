@@ -826,6 +826,12 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", ctype or "application/octet-stream")
         self.send_header("Content-Length", str(len(data)))
+        # No validators (ETag/Last-Modified) were sent before, so Chrome would
+        # happily serve app.js/app.css from disk cache on a plain reload with
+        # no network request at all -- a code fix could land and a browser tab
+        # would keep running the stale pre-fix JS indefinitely. This is a local
+        # dev tool with a fast-moving frontend, so never cache it.
+        self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(data)
 
