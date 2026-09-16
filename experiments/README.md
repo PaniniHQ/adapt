@@ -1,5 +1,9 @@
 # Data-scaling x LoRA-variant sweep
 
+Full writeup of this sweep, the training-recipe defect found partway
+through, and the agent_instructions domain-match follow-up:
+[The Replay Effect]().
+
 Answers two questions at once, using the synthetic (voice-cloned) training
 data from `data/synthetic/`:
 
@@ -126,6 +130,100 @@ signal (see "what this doesn't tell us" below).
    is within plausible noise for this eval size. The 20-min
    decoder_encoder result (53.16%, below baseline) is the one point large
    enough to trust as signal rather than noise.
+
+## Second eval set: instruction / question / agent_instructions
+
+The sweep above (and its `eval_wer`/`baseline_wer_same_pipeline.json`) is
+scored against the 109-clip conversational "mixed" en-in recordings. To
+check whether the medium core-grid adapters (3 variants x 5 real-data
+sizes: 2/5/10/15/20 min, replay_ratio=0.5 default, from
+`lora_runs/sweep_real/medium-{variant}-{minutes}min/`) generalize to
+different registers, they were also scored against three separately
+recorded en-in sets under
+`data/generation/recordings/Abhinav Tushar/en-in/`:
+
+- `instruction/` — 12 clips, imperative sentences ("turn left after...").
+- `question/` — 16 clips, questions ("what time does...").
+- `custom_agent_instructions/` — 92 clips, informal technical/Linux-jargon
+  utterances aimed at a coding agent ("i switched from prime to
+  plain video-linux in manjaro").
+
+Scored with `experiments/eval_instruction_question.py`, same
+inference/scoring path as `eval_baseline.py` and the sweep's own eval
+(`moonshine_voice.lora.train`'s `transcribe()` + `corpus_wer()`, full HF
+`model.generate()`, not the exported/quantized ONNX path). Synthetic-data
+(`lora_runs/sweep`) models were deliberately excluded — real-data adapters
+only. Raw per-run numbers: `experiments/eval_instruction_question.json`.
+
+**instruction + question combined (28 clips)**
+
+| Run | Combined | Instruction | Question |
+|---|---:|---:|---:|
+| base-medium (no fine-tune) | 3.38% | 4.80% | 2.13% |
+| medium-decoder-2min | 1.88% | 3.20% | 0.71% |
+| medium-decoder-5min | 3.01% | 0.00% | 5.67% |
+| medium-decoder-10min | 3.76% | 3.20% | 4.26% |
+| medium-decoder-15min | 3.38% | 2.40% | 4.26% |
+| medium-decoder-20min | 3.01% | 2.40% | 3.55% |
+| medium-decoder_encoder-2min | 3.01% | 2.40% | 3.55% |
+| medium-decoder_encoder-5min | 2.63% | 2.40% | 2.84% |
+| medium-decoder_encoder-10min | 1.88% | 0.80% | 2.84% |
+| medium-decoder_encoder-15min | 1.88% | 0.80% | 2.84% |
+| medium-decoder_encoder-20min | 1.50% | 0.80% | 2.13% |
+| medium-encoder_bottom-2min | 1.50% | 0.80% | 2.13% |
+| medium-encoder_bottom-5min | 3.38% | 4.80% | 2.13% |
+| medium-encoder_bottom-10min | 1.50% | 0.00% | 2.84% |
+| medium-encoder_bottom-15min | 1.50% | 0.00% | 2.84% |
+| medium-encoder_bottom-20min | 4.51% | 4.80% | 4.26% |
+
+**instruction + question + agent_instructions combined (120 clips)**
+
+| Run | Combined | Instruction | Question | Agent Instructions |
+|---|---:|---:|---:|---:|
+| base-medium (no fine-tune) | 7.75% | 4.80% | 2.13% | 9.35% |
+| medium-decoder-2min | 6.95% | 3.20% | 0.71% | 8.80% |
+| medium-decoder-5min | 7.96% | 0.00% | 5.67% | 9.77% |
+| medium-decoder-10min | 8.06% | 3.20% | 4.26% | 9.63% |
+| medium-decoder-15min | 8.26% | 2.40% | 4.26% | 10.04% |
+| medium-decoder-20min | 8.16% | 2.40% | 3.55% | 10.04% |
+| medium-decoder_encoder-2min | 7.65% | 2.40% | 3.55% | 9.35% |
+| medium-decoder_encoder-5min | 7.55% | 2.40% | 2.84% | 9.35% |
+| medium-decoder_encoder-10min | 7.65% | 0.80% | 2.84% | 9.77% |
+| medium-decoder_encoder-15min | 6.95% | 0.00% | 2.84% | 8.94% |
+| medium-decoder_encoder-20min | 7.15% | 0.80% | 2.13% | 9.22% |
+| medium-encoder_bottom-2min | 7.15% | 1.60% | 2.13% | 9.08% |
+| medium-encoder_bottom-5min | 7.75% | 4.80% | 2.13% | 9.35% |
+| medium-encoder_bottom-10min | 6.75% | 0.00% | 2.84% | 8.67% |
+| medium-encoder_bottom-15min | 7.25% | 0.00% | 2.84% | 9.35% |
+| medium-encoder_bottom-20min | 7.85% | 4.80% | 4.26% | 9.08% |
+
+**Findings:**
+
+1. **`agent_instructions` is much harder than `instruction`/`question`**
+   for every model, fine-tuned or not (~9-10% vs. 0-6%), and barely moves
+   with any adapter (best case 8.67% vs. base 9.35%, worst case actually
+   worse than base). Likely cause: Linux/technical jargon and command-line
+   vocabulary (e.g. "xinitrc", "video-linux") the base model wasn't
+   trained on and that none of these adapters — all trained on
+   conversational-domain audio — have any exposure to either. This set is
+   the closest of the three to an out-of-domain generalization check
+   rather than an in-domain held-out check.
+2. **`medium-encoder_bottom-10min` is the best combined performer** on
+   both tables (1.50% on the 2-set combo, 6.75% on the 3-set combo),
+   consistent with earlier findings that the Euphonia-style
+   bottom-2-encoder-layers adapter punches above its tiny parameter count
+   (43,008 trainable params vs. 286,720 for decoder-only).
+3. **Very small eval sets (12-16 clips for instruction/question)** mean
+   single-clip differences swing WER several points — e.g.
+   medium-decoder-5min's 0.00% instruction WER is 0/12 wrong, not
+   necessarily a real effect. Treat rankings within a point or two of each
+   other as noise, not signal. `agent_instructions` at 92 clips is more
+   stable.
+4. Gains over base-medium here are much smaller than on the sweep's own
+   109-clip conversational eval set (where the best adapters roughly
+   halved WER) — these three sets are each a different register the
+   adapters weren't tuned for, so this is closer to measuring
+   generalization/robustness than in-domain adaptation quality.
 
 ## Fixed choices, and why
 

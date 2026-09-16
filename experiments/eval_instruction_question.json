@@ -1,0 +1,98 @@
+{
+  "base-medium": {
+    "combined": 7.754279959718026,
+    "instruction": 4.8,
+    "question": 2.127659574468085,
+    "agent_instructions": 9.353507565337003
+  },
+  "medium-decoder-2min": {
+    "combined": 6.948640483383686,
+    "instruction": 3.2,
+    "question": 0.7092198581560284,
+    "agent_instructions": 8.803301237964236
+  },
+  "medium-decoder-5min": {
+    "combined": 7.955689828801611,
+    "instruction": 0.0,
+    "question": 5.673758865248227,
+    "agent_instructions": 9.766162310866575
+  },
+  "medium-decoder-10min": {
+    "combined": 8.056394763343404,
+    "instruction": 3.2,
+    "question": 4.25531914893617,
+    "agent_instructions": 9.628610729023384
+  },
+  "medium-decoder-15min": {
+    "combined": 8.25780463242699,
+    "instruction": 2.4,
+    "question": 4.25531914893617,
+    "agent_instructions": 10.041265474552958
+  },
+  "medium-decoder-20min": {
+    "combined": 8.157099697885197,
+    "instruction": 2.4,
+    "question": 3.546099290780142,
+    "agent_instructions": 10.041265474552958
+  },
+  "medium-decoder_encoder-2min": {
+    "combined": 7.653575025176234,
+    "instruction": 2.4,
+    "question": 3.546099290780142,
+    "agent_instructions": 9.353507565337003
+  },
+  "medium-decoder_encoder-5min": {
+    "combined": 7.552870090634441,
+    "instruction": 2.4,
+    "question": 2.8368794326241136,
+    "agent_instructions": 9.353507565337003
+  },
+  "medium-decoder_encoder-10min": {
+    "combined": 7.653575025176234,
+    "instruction": 0.8,
+    "question": 2.8368794326241136,
+    "agent_instructions": 9.766162310866575
+  },
+  "medium-decoder_encoder-15min": {
+    "combined": 6.948640483383686,
+    "instruction": 0.0,
+    "question": 2.8368794326241136,
+    "agent_instructions": 8.940852819807429
+  },
+  "medium-decoder_encoder-20min": {
+    "combined": 7.150050352467272,
+    "instruction": 0.8,
+    "question": 2.127659574468085,
+    "agent_instructions": 9.21595598349381
+  },
+  "medium-encoder_bottom-2min": {
+    "combined": 7.150050352467272,
+    "instruction": 1.6,
+    "question": 2.127659574468085,
+    "agent_instructions": 9.07840440165062
+  },
+  "medium-encoder_bottom-5min": {
+    "combined": 7.754279959718026,
+    "instruction": 4.8,
+    "question": 2.127659574468085,
+    "agent_instructions": 9.353507565337003
+  },
+  "medium-encoder_bottom-10min": {
+    "combined": 6.747230614300101,
+    "instruction": 0.0,
+    "question": 2.8368794326241136,
+    "agent_instructions": 8.665749656121045
+  },
+  "medium-encoder_bottom-15min": {
+    "combined": 7.250755287009064,
+    "instruction": 0.0,
+    "question": 2.8368794326241136,
+    "agent_instructions": 9.353507565337003
+  },
+  "medium-encoder_bottom-20min": {
+    "combined": 7.854984894259818,
+    "instruction": 4.8,
+    "question": 4.25531914893617,
+    "agent_instructions": 9.07840440165062
+  }
+}

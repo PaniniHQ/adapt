@@ -12,6 +12,16 @@ if ! command -v uv >/dev/null 2>&1; then
 fi
 export PATH="$HOME/.local/bin:$PATH"
 
+# torch's triton backend JIT-compiles a small C extension the first time a
+# model actually runs (not at import time), so a minimal image can pass
+# `uv sync` and even `torch.cuda.is_available()` cleanly and still blow up
+# hours later on the first real forward pass with "Failed to find C
+# compiler". Seen on nvidia/cuda:*-runtime images, which don't ship gcc.
+if ! command -v gcc >/dev/null 2>&1; then
+    echo "no gcc found -- installing build-essential (needed for torch/triton's runtime JIT compile)"
+    apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends build-essential
+fi
+
 uv sync
 
 # uv's resolver sometimes doesn't pull in the nvidia-*-cu12 CUDA runtime

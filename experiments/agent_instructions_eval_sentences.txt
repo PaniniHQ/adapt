@@ -1,0 +1,100 @@
+This app, does it makes sense to make it a desktop style app?
+I am doing sync but nothing is changing
+add a button for clearing db.
+Right now adding a new entry basically rewrites the file and then reparse the whole thing.
+423991
+this app when clicking on any link is not opening anything on android tv.
+Okay to skip many, but do
+android tv simulator that i can try while developing?
+Don't make changes, just tell
+there are other variants of this name
+one issue is that every time i go back the full profile is reloading.
+In documents form, this is not the case.
+enter is not working still
+installing evtest
+i create whatever file in my repo with whatever unique id google is giving me and let fdroid do a build.
+how can i set this up for periodic check?
+will it open a server and open the browser automatically when started?
+We work directly with org mode files here.
+okay let's now deploy
+i also want to use cpu throttling if possible.
+But the verification key is totally different.
+now lib free type is missing
+how to deploy this change?
+can you use a cheaper bg gpt5 model ?
+nothing else gets shown.
+i am getting random freezes and want to just run on intel for a bit
+Contrary has 15.
+complaint and mobile is 9876441323
+I want to add skills here to do things like file complaint, RTI, etc.
+Can I take this change to a regular branch?
+i dismissed it
+Order them in decreasing frequency of use.
+is it possible to use sheet but don't allow dismissing it untill someone presses cancel?
+why not run it as a system service?
+acting is 8, while acting in opposition is 0.
+maybe also add a progress bar for it?
+let me test.
+let's do autocomplete then.
+also run NER test by downloading that model.
+what to do for this fdroid thing now
+just rename it and remove the extra wrapper
+like checking if duplicate exists, anything else
+This is causing slow loadup for large files.
+But is that okay?
+Your RTI application has been transferred
+After the user recordings are complete, implement an automated evaluation pipeline that runs the benchmark across multiple voice-to-voice systems.
+I also want to add tag for recipes.
+or will it not be okay for fdroid or generally user freedom?
+yes but not matches.
+So I think it should be full fidelity but I am wondering how the lightweight thing will look like when i add a new entry.
+It's definition has contrary
+can i manually wire to event0?
+What do you think?
+think and suggest some.
+remove the netlify things yes
+okay now few things
+ok actually i had the enter key on a different place
+again run the same deploy script?
+Dont' make any change, just explain the current algorithm and tell me what's wrong
+but then making this unique id public is making the point mute no?
+i will edit these files outside too, but even now there could be things in org that don't get parsed no?
+if not, make a copy that's closed to ollama tool agent than the injectable one
+scrollling to get down gets stuck since there are many horizontal strips.
+so i don't think this is starting thing.
+can you download the smaller span model and bundle it with the app?
+instead of making users do all this.
+The definition is plural of molecule
+none matches my upload key certificate.
+yes, do and add note in readme.org
+how to use it?
+Feed syncing and link parsing
+check pgportal status
+Use URLs from test and run them too.
+Find an open dictionary and compute this.
+clear
+i will resume this tomorrow
+i have added new key, try it now.
+yes i think i have installed 32 bit one.
+can you explain once again this part
+when showing completion, show tags and metric values both.
+the thumbnails are still not showing up.
+Make the NER parsing always work in background when enabled.
+what are worktrees?
+Is this because of the ID
+Also against has 0.
+Make a first skill that files RTI
+Keep recursively building or something man.
+Can you write this in tauri?
+like see the number of lines you can display and adjust, etc.
+i want to deploy this at dev. i have this dev subdomain in a separate directory already.
+I think you are using freshrss greader API right?
+For NER correction, I want you to show the context as few words around the span.
+don's save anywhere, we need to check if things are okay first.
+how to delete branches?
+i had an option to choose some other key in verification.
+Another feature, non-NER, I want normal links, blogs, articles etc.
+The default selection matches whatever you told that fdroid thing?
+check status of currently open issue
+i still want the service to work but it's not working since the first keyboard it picks is wrong.
+also how to get thumbnails?

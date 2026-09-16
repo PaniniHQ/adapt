@@ -1,0 +1,227 @@
+{"text": "Can you also show ignored items when a toggle button is clicked?"}
+{"text": "Initially support"}
+{"text": "Since I will want to do other things involving rich text editing, etc."}
+{"text": "also can we add automated tests for this scenario in some way."}
+{"text": "is there a way to make deploying this easier?"}
+{"text": "chromium closed."}
+{"text": "Every time we start or press Y, notice that this was A earlier"}
+{"text": "Right now it's not clear."}
+{"text": "it said otp wrong i think."}
+{"text": "should i change anything in xinitrc ?"}
+{"text": "make an animation maybe"}
+{"text": "continue if needed, or do a build"}
+{"text": "Can we let go of helm and use default emacs completing in this tool?"}
+{"text": "fix that."}
+{"text": "continue"}
+{"text": "maybe the upload key is the one that i have in keystore."}
+{"text": "plural and molecule, both are not in the dictionary."}
+{"text": "fixes to tag reuse feature"}
+{"text": "now we need to implement this in an example scripts dir"}
+{"text": "libopenblas was missing, add that in deploy script"}
+{"text": "The ui still has this feel that links are being clicked and navigated to."}
+{"text": "okay now let's do the following UI changes"}
+{"text": "find all files that are named agent instruction logs under this dir and all subdir and concat them to a single file in Desktop ."}
+{"text": "it's done"}
+{"text": "Also the indeterminate progress bar for this and the syncing were both kinda visible only till"}
+{"text": "On the front page, show a featured carousel with most recent media mentions."}
+{"text": "Add lockfile thing"}
+{"text": "also what buttons do what?"}
+{"text": "yes implement the latency framing point."}
+{"text": "I am assuming you are reading all feeds, read and unread without any time history constraint."}
+{"text": "claude in chrome"}
+{"text": "Let's do 1st."}
+{"text": "Also see this email"}
+{"text": "also maybe write a small label above the tags list to say something like insert tag or something"}
+{"text": "can you move the cli to main?"}
+{"text": "got this email"}
+{"text": "and how many are here and what's there connection with branches"}
+{"text": "remove mention of the log and just produce a spec document if you have to send it to an engineering team to implement."}
+{"text": "like will i get proper dropdown like i get in computer."}
+{"text": "open the viz"}
+{"text": "No other upgrades to do?"}
+{"text": "like compile in a single binary, maybe not use python or anything else"}
+{"text": "I think we need to rewrite in jetpack compose."}
+{"text": "I don't want to keep manual testing"}
+{"text": "so i can see the images thing."}
+{"text": "enable google play link wherever it is here"}
+{"text": "is injectable agent the right one to use?"}
+{"text": "can you also add source filter (under each bus) depending on what all sources are there."}
+{"text": "no i don't want you to review and merge, drop me in this."}
+{"text": "In the end, show some indicator that tells that there are more on horizontal scroll."}
+{"text": "it's fine when it's reading list org file."}
+{"text": "this makes it also work with other similar readers, can you make the config generalizable then?"}
+{"text": "Add the same in document form"}
+{"text": "Wait, this is taking time."}
+{"text": "Like let's use the graph connection to show in viz but in this case, opposed should just have had 26 as the depth."}
+{"text": "I actually ran the script manually."}
+{"text": "i will use android studio to check it out then merge myself."}
+{"text": "Wait so in the journal entry form, the tag thing comes in one line then there is huge gap and the whole screen gets filled."}
+{"text": "This is with reference to your request registered"}
+{"text": "can you speed up NER by batch sending to the model?"}
+{"text": "i want to pick one and review and merge."}
+{"text": "make thumbnail fetching also be async."}
+{"text": "I also have some RTI related to this issue that I need to check on"}
+{"text": "okay agent instructions log"}
+{"text": "I don't think this is correct."}
+{"text": "implement this in tauri with all config done via settings page"}
+{"text": "once built, i pull that apk and upload to google verification?"}
+{"text": "continue"}
+{"text": "Yes do"}
+{"text": "the ner parsing etc."}
+{"text": "figure out what's needed."}
+{"text": "Can you also add unit test for the NER thing?"}
+{"text": "Think and make the data better."}
+{"text": "or webapp?"}
+{"text": "yes"}
+{"text": "you know the one where the app collects all link mentions from all feeds."}
+{"text": "Check the tool and improve it."}
+{"text": "This is after the async change."}
+{"text": "Can you write"}
+{"text": "thumbnails still not showing up."}
+{"text": "earlier I think i wired button A to change border color but right now there is no border."}
+{"text": "the readme for rust library has links to model files i think."}
+{"text": "space isn't moving the cursor ahead visually when i type a new letter, the space shows up."}
+{"text": "other than bug fixes?"}
+{"text": "no, firstly i want to know how will autocomplete work."}
+{"text": "why will sqlite change that?"}
+{"text": "is there an"}
+{"text": "just make the config changes so my build files from here can be copied over there for publish."}
+{"text": "And also let's make the fetch non-blocking, show right message when the search has started and don't block the UI"}
+{"text": "And move on."}
+{"text": "the dropdown is coming after the whole text field, not just below the cursor"}
+{"text": "can you run it yourself now and do the work"}
+{"text": "Abhinav tushar feed is not showing"}
+{"text": "Can you also show ignored items when a toggle button is clicked?"}
+{"text": "But I got this email too"}
+{"text": "and let's do the following improvements"}
+{"text": "can you add placeholder images for various types?"}
+{"text": "it's running as ollama"}
+{"text": "how to"}
+{"text": "Use find command"}
+{"text": "is this a good idea?"}
+{"text": "that are still not TV first."}
+{"text": "Also can you explain the workflow for this once?"}
+{"text": "are you not showing feeds in the all feeds dropdown where items are found via NER?"}
+{"text": "only one matches the app signing certificate."}
+{"text": "why can i not edit NER list of tags in settings?"}
+{"text": "make a skill or automation for checking status of various complaints that i might have filed on pgportal.gov.in."}
+{"text": "2."}
+{"text": "I think fg is also reading on bg or something, even when bg is not asking it to do something"}
+{"text": "I want to strip down this based on modern emacs."}
+{"text": "I want to compute complexity of a word based on the words that are used to define that said word."}
+{"text": "I also want to have autocomplete when someone types hash for tags and metrics."}
+{"text": "What if i want to share this with minimal involvement of server to keep other users' data."}
+{"text": "fix this"}
+{"text": "It's working on desktop though."}
+{"text": "Not sure why, just though pi zero might not support 64 bit."}
+{"text": "this is my writerdeck code, can you add support to take keyboard input and just display them on screen?"}
+{"text": "update gradle here."}
+{"text": "please auto download the models and tokenizer in settings."}
+{"text": "can we forget about the graph sorting etc.?"}
+{"text": "for metric values, highlight it like in parentheses being gray and put cursor there."}
+{"text": "let's add a header line with details of date time based filename."}
+{"text": "While i can make the parser fast, I think the best way is to add a sqlite cache for parsed structure."}
+{"text": "once for fetching"}
+{"text": "which ones are NER parsed can you mark them while displaying?"}
+{"text": "I have a caching mechanism in plan but till then wondering what to do."}
+{"text": "Can you note this down somewhere?"}
+{"text": "Viz is fine as of now."}
+{"text": "Merge NER dataset in NER enable section in settings."}
+{"text": "for development, how to run it under ollama user"}
+{"text": "is this okay?"}
+{"text": "the model downloader here can it be automated?"}
+{"text": "now let's make both forms journal and document full page instead of bottom sheet."}
+{"text": "Why?"}
+{"text": "While the main app is parsing, we need to make the app read-only so that no edit conflict happens."}
+{"text": "nothing came in event3, but event0 works."}
+{"text": "For tags, just show tag\u00a0type."}
+{"text": "Changes"}
+{"text": "yes"}
+{"text": "can you show better progress bar for sync?"}
+{"text": "the thumbnails are not showing up."}
+{"text": "the placeholder is gone but thumbs are also not showing up."}
+{"text": "Also add more tests."}
+{"text": "can't i do this?"}
+{"text": "it's debug only in a way."}
+{"text": "can something like cpulimit work here?"}
+{"text": "are they right to close it?"}
+{"text": "how to do ?"}
+{"text": "The link parsing takes the title of the anchor that that the post author wrote, not the actual title which might be there on, say, goodreads."}
+{"text": "that one."}
+{"text": "The helm org books add thing gets stuck when i am in a buffer that's not the reading list org file."}
+{"text": "run this again"}
+{"text": "something is wrong."}
+{"text": "There might be cyclicity, break ties using something"}
+{"text": "enter isn't working?"}
+{"text": "taking time."}
+{"text": "can you do one thing that just don't hide the stars?"}
+{"text": "also do you do this as part of syncing itself?"}
+{"text": "status can you keep under a notification thing at lower right?"}
+{"text": "i am trying a build with that and uploading to check."}
+{"text": "2"}
+{"text": "make a button, when clicked, show a s"}
+{"text": "I think many 'people' not there are getting tagged as 'artist'."}
+{"text": "are there systems like this already around?"}
+{"text": "2"}
+{"text": "can you pick the device by name?"}
+{"text": "590110"}
+{"text": "like an offline-first app for others to use also."}
+{"text": "Also the dropdown for source is weird UI."}
+{"text": "so i can know at what level i am"}
+{"text": "can you help me run it?"}
+{"text": "what happenend and what should be my recourse."}
+{"text": "it says The uploaded APK has a different signature."}
+{"text": "are there cases where NER parse but some link parsing also happened and you merged"}
+{"text": "works."}
+{"text": "uv is doing builds of all packages and numpy"}
+{"text": "Can you save project state ?"}
+{"text": "So like molecules has 0 depth."}
+{"text": "also try to use non otp method so you can do the full thing in automated"}
+{"text": "tell me what workflows to test."}
+{"text": "any other way around?"}
+{"text": "okay if can only do partial."}
+{"text": "also move the fetching and connnection env var thing in the app itself in settings."}
+{"text": "i switched from prime to plain video-linux in manjaro."}
+{"text": "What will this need?"}
+{"text": "also do we have a skill to check RTI status?"}
+{"text": "Also see if there are bugs to fix. A few bugs that occur involve web crawling and parsing content (for example duplicate author name)."}
+{"text": "For sync, show what all you are syncing."}
+{"text": "you will have to use browser automation."}
+{"text": "but on keypress, nothing is happening."}
+{"text": "the readme has links to model files i think."}
+{"text": "one of these keys is actually the app signing key that's from the previous page."}
+{"text": "Like electronic has 0 depth."}
+{"text": "If not, allow users to choose past n months."}
+{"text": "I don't think you are doing correctly."}
+{"text": "your org headers all look the same single star, multiple, all."}
+{"text": "upload key certificate's sha256 is same in the app signing page and after the command you gave i ran."}
+{"text": "like i fix the url and auto download it on keypress?"}
+{"text": "my email is this"}
+{"text": "It should check whatever feeds are not parsed yet and parse them with a progress bar shown above."}
+{"text": "it's saying not compatible with jvm 25"}
+{"text": "Can you add automated tests for all workflows around profile creation and loading?"}
+{"text": "try now"}
+{"text": "is this an rti number"}
+{"text": "no, match this exact full name"}
+{"text": "move frontend webtimeline in debug."}
+{"text": "can you create a product spec document with instruction logs from agent instructions log file?"}
+{"text": "will help in isolating issues"}
+{"text": "this is too much effort though."}
+{"text": "lets do some other things first"}
+{"text": "if not, can you make one?"}
+{"text": "Design the framework so each voice system is implemented as an interchangeable adapter."}
+{"text": "it keeps saying uv not found, can you look at current PATH and check if it is there type?"}
+{"text": "It should look nice."}
+{"text": "Read all feed items and keep a log of what's been parsed instead of just looking at last n days or something"}
+{"text": "No ?"}
+{"text": "remove the links aggregation button and that whole page."}
+{"text": "check user stories for harp project from Desktop and plan fixes to each concern that's open and make different branches and agents to fix them"}
+{"text": "We need to fix that."}
+{"text": "i will only use this keyboard only."}
+{"text": "If not, I am okay to change the text field editor to something richer."}
+{"text": "or what?"}
+{"text": "make it merge with the theme."}
+{"text": "okay now i can see the blinking green cursor."}
+{"text": "also can we let go of other dependencies too?"}
+{"text": "Full page with a cross or back button is better than sheet which gets lost when mistouched"}
+{"text": "3."}

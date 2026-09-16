@@ -1,11 +1,24 @@
 #!/usr/bin/env python3
 """Data-scaling x LoRA-variant sweep: tiny/medium x
-decoder/decoder_encoder/encoder_bottom x {5,10,20,30} minutes of synthetic
-training data, eval'd against the real (conversational, held-out) en-in
-recordings.
+decoder/decoder_encoder/encoder_bottom x several minutes of training data,
+eval'd against the real (conversational, held-out) en-in recordings.
+Two sweep configs (--experiment) share this one script:
 
-Scope history: started as tiny/medium x 3 variants x 8 sizes up to 60min
-(48 runs, ~1.5-2.5 days estimated) -- cut to tiny-only x
+- "synthetic" (default): the original sweep, tiny/medium x 3 variants x
+  {5,10,20,30} min of synthetic voice-cloned training data. Its results
+  live in sweep_log.jsonl/plot.png and are untouched by the other config.
+- "real": tiny/medium x 3 variants x {2,5,10,15,20} min of *real* recorded
+  training audio (data/generation/.../en-in/news, ~20min total, read from
+  news-register prompts) instead of synthetic -- same eval set (en-in
+  mixed, ~5.83min, "the 5min set"), same baselines (they're measured on
+  that eval set, not on the training data). Logs to sweep_log_real.jsonl
+  and plot_real.png so it can't clobber the synthetic sweep's history.
+  `small` was considered for this arm too (moonshine-streaming-small
+  exists and has an established baseline, 30.97%) but dropped to match
+  the synthetic sweep's tiny/medium scope.
+
+Scope history (synthetic): started as tiny/medium x 3 variants x 8 sizes up
+to 60min (48 runs, ~1.5-2.5 days estimated) -- cut to tiny-only x
 decoder/decoder_encoder x 4 sizes (8 runs, v1) to get a fast first read.
 v1's result (decoder_encoder's WER got *worse* as data grew past 5min on
 tiny, before recovering some at 30min) raised a real question worth
@@ -16,22 +29,26 @@ data-size points and --max-steps 1500 cap from v1 rather than also
 re-widening back to 8 sizes up to 60min -- medium alone is expected to
 cost noticeably more than tiny per run (6x the parameters), so this adds
 one axis at a time rather than all of them at once. v1's 8 tiny runs are
-already `done` in sweep_log.jsonl and get skipped on resume.
+already `done` in sweep_log.jsonl and get skipped on resume. The "real"
+config exists to isolate whether the synthetic sweep's data-scaling
+oddities (see experiments/README.md's "Findings") are an artifact of the
+cloned-voice/synthetic-text data rather than a real effect.
 
 Runs each experiment as a subprocess of train_lora_encoder.py, so a crash or
 OOM in one run can't corrupt state for the next. Progress is visible at any
 time without waiting for the sweep to finish:
 
-    uv run experiments/run_sweep.py --status     # text summary, no runs
-    open experiments/plot.png                    # regenerated after each run
-    tail -f experiments/sweep_log.jsonl           # raw status/results log
+    uv run experiments/run_sweep.py --status              # synthetic sweep
+    uv run experiments/run_sweep.py --experiment real --status
+    open experiments/plot.png / plot_real.png              # redrawn after each run
+    tail -f experiments/sweep_log.jsonl / sweep_log_real.jsonl
 
-Resumable: re-running skips any run_id already marked "done" in
-sweep_log.jsonl, so a killed/interrupted sweep just picks up where it left
-off. On OOM (detected from the subprocess's own stderr), the run retries
-once with half the batch size (8 -> 4 -> 2 -> 1) before being marked
-"failed" -- see README.md's "OOM handling" section for why this was needed
-even with gradient checkpointing on.
+Resumable: re-running skips any run_id already marked "done" in the config's
+log file, so a killed/interrupted sweep just picks up where it left off. On
+OOM (detected from the subprocess's own stderr), the run retries once with
+half the batch size (8 -> 4 -> 2 -> 1) before being marked "failed" -- see
+README.md's "OOM handling" section for why this was needed even with
+gradient checkpointing on.
 
 Ordering: train-data sizes run smallest first (intuitive read order). The
 domain audio cache in --work-dir is keyed by manifest name only (not by how
@@ -45,38 +62,80 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import subprocess
 import time
+from dataclasses import dataclass
 from pathlib import Path
 
 HERE = Path(__file__).parent
 REPO_ROOT = HERE.parent
 
-MODELS = {
-    "tiny": "moonshine-ai/moonshine-streaming-tiny",
-    "medium": "moonshine-ai/moonshine-streaming-medium",
-}
-MODEL_ORDER = ["tiny", "medium"]  # tiny already done (v1); medium new -- see module docstring
 VARIANTS = ["decoder", "decoder_encoder", "encoder_bottom"]
 ENCODER_BOTTOM_N = 2  # Euphonia: bottom 2 of 8 encoder layers recovered ~91% of full-encoder gain
-TRAIN_MINUTES = [5, 10, 20, 30]  # still capped at 30min/4 points -- see module docstring
 DEV_HOURS = 0.05  # fixed 3 min for every run, so one cache build covers the whole sweep
 MAX_STEPS = 1500  # half the packaged default of 3000, to bound worst-case run time
+
+DEFAULT_BATCH_SIZE = 8
+# moonshine_voice.lora's own packaged default (see __main__.py --replay-ratio)
+# -- every run so far, in both experiments, used this implicitly since
+# run_sweep.py never passed --replay-ratio at all. Named here so run_id()
+# can special-case it for backward compatibility (no suffix) the same way
+# seed 0 is special-cased.
+DEFAULT_REPLAY_RATIO = 0.5
+# moonshine_voice.lora's own packaged default (see __main__.py --lr).
+DEFAULT_LR = 1e-3
+
+EVAL_MANIFEST = REPO_ROOT / "data/generation/recordings/Abhinav Tushar/en-in/mixed/metadata.jsonl"
 
 # Baseline (no fine-tune) WER on this exact eval set, from README.org's
 # model-comparison table -- included as reference lines on the plot rather
 # than re-measured, since evaluate_asr.py already established these on the
-# same held-out en-in recordings.
-BASELINE_WER = {"tiny": 53.73, "medium": 19.64}
+# same held-out en-in recordings. Shared across experiments: the baseline
+# depends only on the (unchanged) eval set, not on what trained the adapter.
+BASELINE_WER = {"tiny": 53.73, "small": 30.97, "medium": 19.64}
 
-TRAIN_MANIFEST = REPO_ROOT / "data/synthetic/en-in/metadata.jsonl"
-EVAL_MANIFEST = REPO_ROOT / "data/generation/recordings/Abhinav Tushar/en-in/mixed/metadata.jsonl"
-WORK_DIR = REPO_ROOT / "lora_work/sweep"
-OUT_ROOT = REPO_ROOT / "lora_runs/sweep"
-LOG_PATH = HERE / "sweep_log.jsonl"
-PLOT_PATH = HERE / "plot.png"
+MODELS = {
+    "tiny": "moonshine-ai/moonshine-streaming-tiny",
+    "small": "moonshine-ai/moonshine-streaming-small",
+    "medium": "moonshine-ai/moonshine-streaming-medium",
+}
 
-DEFAULT_BATCH_SIZE = 8
+
+@dataclass(frozen=True)
+class SweepConfig:
+    model_order: list[str]
+    train_minutes: list[int]
+    train_manifest: Path
+    work_dir: Path
+    out_root: Path
+    log_path: Path
+    plot_path: Path
+    train_label: str  # plot x-axis description of the training data's origin
+
+
+SWEEPS = {
+    "synthetic": SweepConfig(
+        model_order=["tiny", "medium"],  # tiny already done (v1); medium new -- see module docstring
+        train_minutes=[5, 10, 20, 30],  # still capped at 30min/4 points -- see module docstring
+        train_manifest=REPO_ROOT / "data/synthetic/en-in/metadata.jsonl",
+        work_dir=REPO_ROOT / "lora_work/sweep",
+        out_root=REPO_ROOT / "lora_runs/sweep",
+        log_path=HERE / "sweep_log.jsonl",
+        plot_path=HERE / "plot.png",
+        train_label="synthetic, cloned voice",
+    ),
+    "real": SweepConfig(
+        model_order=["tiny", "medium"],  # matches the synthetic sweep's scope; small dropped
+        train_minutes=[2, 5, 10, 15, 20],  # ~20min total real audio recorded -- see module docstring
+        train_manifest=REPO_ROOT / "data/generation/recordings/Abhinav Tushar/en-in/news/metadata.jsonl",
+        work_dir=REPO_ROOT / "lora_work/sweep_real",
+        out_root=REPO_ROOT / "lora_runs/sweep_real",
+        log_path=HERE / "sweep_log_real.jsonl",
+        plot_path=HERE / "plot_real.png",
+        train_label="real recorded audio",
+    ),
+}
 
 
 # Batch-size ladder, halved on OOM down to 1. The starting point (8) is
@@ -98,15 +157,26 @@ def batch_size_ladder(start: int) -> list[int]:
     return sizes
 
 
-def run_id(model_size: str, variant: str, minutes: int) -> str:
-    return f"{model_size}-{variant}-{minutes}min"
+def run_id(
+    model_size: str, variant: str, minutes: int, seed: int = 0,
+    replay_ratio: float = DEFAULT_REPLAY_RATIO, lr: float = DEFAULT_LR,
+) -> str:
+    # seed 0 / the default replay ratio / the default lr keep the un-suffixed
+    # name already used by every run logged so far (both experiments), so
+    # existing "done" rows stay resumable as-is.
+    suffix = "" if seed == 0 else f"-seed{seed}"
+    if replay_ratio != DEFAULT_REPLAY_RATIO:
+        suffix += f"-rr{replay_ratio:g}"
+    if lr != DEFAULT_LR:
+        suffix += f"-lr{lr:g}"
+    return f"{model_size}-{variant}-{minutes}min{suffix}"
 
 
-def read_log() -> list[dict]:
-    if not LOG_PATH.exists():
+def read_log(cfg: SweepConfig) -> list[dict]:
+    if not cfg.log_path.exists():
         return []
     rows = []
-    for line in LOG_PATH.read_text().splitlines():
+    for line in cfg.log_path.read_text().splitlines():
         line = line.strip()
         if line:
             rows.append(json.loads(line))
@@ -122,29 +192,33 @@ def latest_status(rows: list[dict]) -> dict[str, dict]:
     return latest
 
 
-def append_log(row: dict) -> None:
-    with open(LOG_PATH, "a") as f:
+def append_log(cfg: SweepConfig, row: dict) -> None:
+    with open(cfg.log_path, "a") as f:
         f.write(json.dumps(row) + "\n")
 
 
 def run_one(
-    model_size: str, variant: str, minutes: int, batch_size: int, no_checkpointing: bool
+    cfg: SweepConfig, model_size: str, variant: str, minutes: int, seed: int,
+    replay_ratio: float, lr: float, batch_size: int, no_checkpointing: bool,
 ) -> tuple[int, float, Path, Path]:
-    rid = run_id(model_size, variant, minutes)
-    out_dir = OUT_ROOT / rid
+    rid = run_id(model_size, variant, minutes, seed, replay_ratio, lr)
+    out_dir = cfg.out_root / rid
     out_dir.mkdir(parents=True, exist_ok=True)
     cmd = [
         "uv", "run", "train_lora_encoder.py",
-        "--train-manifest", str(TRAIN_MANIFEST),
+        "--train-manifest", str(cfg.train_manifest),
         "--eval-manifest", str(EVAL_MANIFEST),
         "--model", MODELS[model_size],
         "--variant", variant,
         "--train-hours", str(minutes / 60),
         "--dev-hours", str(DEV_HOURS),
+        "--seed", str(seed),
+        "--replay-ratio", str(replay_ratio),
+        "--lr", str(lr),
         "--batch-size", str(batch_size),
         "--max-steps", str(MAX_STEPS),
         "--output-dir", str(out_dir),
-        "--work-dir", str(WORK_DIR),
+        "--work-dir", str(cfg.work_dir),
         "--eval",
     ]
     if variant == "encoder_bottom":
@@ -156,6 +230,12 @@ def run_one(
     with open(log_file, "w") as lf:
         proc = subprocess.run(cmd, cwd=REPO_ROOT, stdout=lf, stderr=subprocess.STDOUT)
     elapsed = time.time() - started
+    # The merged "adapted" export (a full model checkpoint, ~1GB for medium)
+    # isn't needed for the sweep's own analysis -- only summary.json and the
+    # small adapter.safetensors are -- and at seed-sweep scale (150+ runs)
+    # keeping every one of them exhausts disk (this is exactly how the last
+    # run of the single-seed real sweep failed: "No space left on device").
+    shutil.rmtree(out_dir / "adapted", ignore_errors=True)
     return proc.returncode, elapsed, out_dir / "summary.json", log_file
 
 
@@ -166,24 +246,42 @@ def looks_like_oom(log_file: Path) -> bool:
     return "CUDA out of memory" in text or "OutOfMemoryError" in text
 
 
-def build_plan(variants: list[str] | None = None) -> list[tuple[str, str, int]]:
+def build_plan(
+    cfg: SweepConfig, variants: list[str] | None = None, seeds: list[int] | None = None
+) -> list[tuple[str, str, int, int]]:
     variants = variants if variants is not None else VARIANTS
+    seeds = seeds if seeds is not None else [0]
+    # seed outermost: seed 0 (already-run grid, for either experiment) is
+    # entirely "done" and skips instantly, then each additional seed runs
+    # as a full pass -- no effect on correctness, just readable progress.
     return [
-        (model, variant, minutes)
-        for minutes in TRAIN_MINUTES
+        (model, variant, minutes, seed)
+        for seed in seeds
+        for minutes in cfg.train_minutes
         for variant in variants
-        for model in MODEL_ORDER
+        for model in cfg.model_order
     ]
 
 
-def regenerate_plot() -> None:
+def regenerate_plot(cfg: SweepConfig) -> None:
+    import statistics
+
     import matplotlib
 
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    latest = latest_status(read_log())
-    done = [r for r in latest.values() if r["status"] == "done"]
+    latest = latest_status(read_log(cfg))
+    # Only the default replay ratio and default lr: rows logged for an
+    # alternate --replay-ratio or --lr pass (their run_id has a "-rrN"/"-lrN"
+    # suffix, see run_id()) are a separate experiment and would silently
+    # corrupt this plot's mean/stdev if mixed in -- analyzed on their own.
+    done = [
+        r for r in latest.values()
+        if r["status"] == "done"
+        and r.get("replay_ratio", DEFAULT_REPLAY_RATIO) == DEFAULT_REPLAY_RATIO
+        and r.get("lr", DEFAULT_LR) == DEFAULT_LR
+    ]
 
     fig, axes = plt.subplots(1, 2, figsize=(13, 5.5), sharey=False)
     colors = {"decoder": "tab:blue", "decoder_encoder": "tab:orange", "encoder_bottom": "tab:green"}
@@ -193,36 +291,56 @@ def regenerate_plot() -> None:
         "encoder_bottom": f"encoder bottom-{ENCODER_BOTTOM_N} (Euphonia-style)",
     }
 
-    for ax, model in zip(axes, MODEL_ORDER):
+    for ax, model in zip(axes, cfg.model_order):
         for variant in VARIANTS:
-            pts = sorted(
-                (r["train_minutes"], r["eval_wer"])
-                for r in done
-                if r["model"] == model and r["variant"] == variant and r.get("eval_wer") is not None
-            )
-            if pts:
-                xs, ys = zip(*pts)
-                ax.plot(xs, ys, marker="o", color=colors[variant], label=labels[variant])
+            # Group by train_minutes and average across whatever seeds have
+            # finished for that cell -- with multiple seeds this plots
+            # mean +/- stdev instead of one noisy point per size, since a
+            # single seed's WER swing is comparable in magnitude to the
+            # data-scaling effect itself (see experiments/README.md).
+            by_minutes: dict[int, list[float]] = {}
+            for r in done:
+                if (
+                    r["model"] == model and r["variant"] == variant
+                    and r.get("eval_wer") is not None
+                ):
+                    by_minutes.setdefault(r["train_minutes"], []).append(r["eval_wer"])
+            if not by_minutes:
+                continue
+            xs = sorted(by_minutes)
+            means = [statistics.fmean(by_minutes[x]) for x in xs]
+            ax.plot(xs, means, marker="o", color=colors[variant], label=labels[variant])
+            if max(len(by_minutes[x]) for x in xs) > 1:
+                stdevs = [
+                    statistics.stdev(by_minutes[x]) if len(by_minutes[x]) > 1 else 0.0
+                    for x in xs
+                ]
+                lo = [m - s for m, s in zip(means, stdevs)]
+                hi = [m + s for m, s in zip(means, stdevs)]
+                ax.fill_between(xs, lo, hi, color=colors[variant], alpha=0.15)
         if model in BASELINE_WER:
             ax.axhline(BASELINE_WER[model], color="gray", linestyle="--", linewidth=1, label="baseline (no fine-tune)")
         ax.set_title(f"{model}-streaming")
-        ax.set_xlabel("train minutes (synthetic, cloned voice)")
+        ax.set_xlabel(f"train minutes ({cfg.train_label})")
         ax.set_ylabel("eval WER % (real conversational en-in)")
         ax.grid(alpha=0.3)
         ax.legend(fontsize=8)
 
     fig.tight_layout()
-    fig.savefig(PLOT_PATH, dpi=130)
+    fig.savefig(cfg.plot_path, dpi=130)
     plt.close(fig)
 
 
-def print_status() -> None:
-    latest = latest_status(read_log())
-    plan = build_plan()
+def print_status(
+    cfg: SweepConfig, seeds: list[int] | None = None,
+    replay_ratio: float = DEFAULT_REPLAY_RATIO, lr: float = DEFAULT_LR,
+) -> None:
+    latest = latest_status(read_log(cfg))
+    plan = build_plan(cfg, seeds=seeds)
     counts = {"done": 0, "running": 0, "failed": 0, "pending": 0}
     print(f"{'run_id':40s} {'status':10s} {'eval_wer':>10s} {'elapsed_s':>10s}")
-    for model, variant, minutes in plan:
-        rid = run_id(model, variant, minutes)
+    for model, variant, minutes, seed in plan:
+        rid = run_id(model, variant, minutes, seed, replay_ratio, lr)
         row = latest.get(rid)
         status = row["status"] if row else "pending"
         counts[status] = counts.get(status, 0) + 1
@@ -235,6 +353,12 @@ def print_status() -> None:
 
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument(
+        "--experiment", choices=sorted(SWEEPS), default="synthetic",
+        help="which sweep config to run: 'synthetic' (default, original "
+        "voice-cloned data) or 'real' (real recorded training audio) -- "
+        "see module docstring. Each has its own log/plot/output paths.",
+    )
     ap.add_argument("--dry-run", action="store_true", help="print the plan and exit")
     ap.add_argument("--status", action="store_true", help="print current progress and exit (no runs, no plot)")
     ap.add_argument(
@@ -255,49 +379,97 @@ def main():
         f"(default: all of {','.join(VARIANTS)}). Doesn't touch already-'done' "
         "rows either way; just narrows what this pass attempts.",
     )
+    ap.add_argument(
+        "--seeds", type=str, default="0",
+        help="comma-separated seeds to run each (model, variant, size) cell "
+        "at (default: just seed 0). A single seed is cheap to run but not "
+        "enough to tell a real data-scaling effect from run-to-run training "
+        "noise (LoRA init + batch order + a noisy early-stopping check on a "
+        "tiny dev split) -- pass e.g. --seeds 0,1,2,3,4 to get a mean +/- "
+        "stdev per cell instead of one noisy point. Seed 0 reuses whatever "
+        "is already 'done' under the un-suffixed run_id; other seeds get "
+        "their own '-seedN' run_id and output dir.",
+    )
+    ap.add_argument(
+        "--replay-ratio", type=float, default=DEFAULT_REPLAY_RATIO,
+        help=f"fraction of training batches drawn from the general-domain "
+        f"replay corpus, and (when >0) also folded into the early-stopping "
+        f"score as in_domain_loss + general_loss (default {DEFAULT_REPLAY_RATIO}, "
+        "moonshine_voice.lora's own packaged default -- every run so far used "
+        "this implicitly). 0 disables replay entirely (equivalent to "
+        "--no-replay): pure in-domain personalization, no general-domain "
+        "term in checkpoint selection. Worth sweeping for a single-fixed-"
+        "speaker on-device use case, where unlike the package's presumed "
+        "target use case, generalizing to *other* speakers doesn't matter, "
+        "so replay may be actively fighting personalization rather than "
+        "usefully preventing forgetting -- see experiments/README.md's "
+        "checkpoint-selection critique. Non-default values get a "
+        "'-rrN' run_id suffix so they can't collide with the default's rows.",
+    )
+    ap.add_argument(
+        "--lr", type=float, default=DEFAULT_LR,
+        help=f"learning rate (default {DEFAULT_LR}, moonshine_voice.lora's own "
+        "packaged default). Diagnostic axis: since 'step' (driving --max-steps/"
+        "--eval-every/--patience) counts replay batches together with domain "
+        "batches, a higher --replay-ratio also means far fewer *domain* "
+        "gradient updates happen within the same step budget (e.g. only ~20%% "
+        "of steps are domain updates at replay_ratio=0.8) -- so replay's "
+        "apparent benefit may just be a milder/slower effective training "
+        "schedule on the tiny personalization set, not something intrinsic "
+        "to replay's content. Testing --replay-ratio 0 with a lower --lr "
+        "checks that directly: if a low-LR, no-replay run recovers similar "
+        "results to the high-replay-ratio runs, the mechanism is training "
+        "intensity, not replay content. Non-default values get a '-lrN' "
+        "run_id suffix so they can't collide with the default's rows.",
+    )
     args = ap.parse_args()
+    cfg = SWEEPS[args.experiment]
     batch_sizes = batch_size_ladder(args.batch_size)
     variants = args.variants.split(",") if args.variants else None
+    seeds = [int(s) for s in args.seeds.split(",")]
+    replay_ratio = args.replay_ratio
+    lr = args.lr
 
     if args.status:
-        print_status()
+        print_status(cfg, seeds, replay_ratio, lr)
         return
 
-    if not TRAIN_MANIFEST.exists():
+    if not cfg.train_manifest.exists():
         raise SystemExit(
-            f"{TRAIN_MANIFEST} not found -- generate it first, see data/synthetic/README.md"
+            f"{cfg.train_manifest} not found -- generate/record it first"
         )
 
-    plan = build_plan(variants)
-    print(f"{len(plan)} experiments planned ({len(MODEL_ORDER)} models x {len(variants or VARIANTS)} variants x {len(TRAIN_MINUTES)} sizes)")
+    plan = build_plan(cfg, variants, seeds)
+    print(f"{len(plan)} experiments planned ({len(cfg.model_order)} models x {len(variants or VARIANTS)} variants x {len(cfg.train_minutes)} sizes x {len(seeds)} seeds, replay_ratio={replay_ratio}, lr={lr})")
 
     if args.dry_run:
-        for model, variant, minutes in plan:
-            print(" ", run_id(model, variant, minutes))
+        for model, variant, minutes, seed in plan:
+            print(" ", run_id(model, variant, minutes, seed, replay_ratio, lr))
         return
 
-    latest = latest_status(read_log())
-    for model, variant, minutes in plan:
-        rid = run_id(model, variant, minutes)
+    latest = latest_status(read_log(cfg))
+    for model, variant, minutes, seed in plan:
+        rid = run_id(model, variant, minutes, seed, replay_ratio, lr)
         if latest.get(rid, {}).get("status") == "done":
             print(f"skip {rid} (already done)")
             continue
 
         print(f"=== {rid} ===")
         for batch_size in batch_sizes:
-            append_log({
+            append_log(cfg, {
                 "run_id": rid, "model": model, "variant": variant,
-                "train_minutes": minutes, "status": "running",
-                "batch_size": batch_size, "ts": time.time(),
+                "train_minutes": minutes, "seed": seed, "replay_ratio": replay_ratio,
+                "lr": lr, "status": "running", "batch_size": batch_size, "ts": time.time(),
             })
             code, elapsed, summary_path, log_file = run_one(
-                model, variant, minutes, batch_size, args.no_gradient_checkpointing
+                cfg, model, variant, minutes, seed, replay_ratio, lr, batch_size, args.no_gradient_checkpointing
             )
             if code == 0 and summary_path.exists():
                 summary = json.loads(summary_path.read_text())
-                append_log({
+                append_log(cfg, {
                     "run_id": rid, "model": model, "variant": variant,
-                    "train_minutes": minutes, "status": "done",
+                    "train_minutes": minutes, "seed": seed, "replay_ratio": replay_ratio,
+                    "lr": lr, "status": "done",
                     "batch_size": batch_size, "elapsed_s": round(elapsed, 1),
                     "eval_wer": summary.get("eval_wer"),
                     "baseline_dev_loss": summary.get("baseline_dev_loss"),
@@ -311,18 +483,19 @@ def main():
             if looks_like_oom(log_file) and batch_size != batch_sizes[-1]:
                 print(f"  OOM at batch-size {batch_size}, retrying smaller")
                 continue
-            append_log({
+            append_log(cfg, {
                 "run_id": rid, "model": model, "variant": variant,
-                "train_minutes": minutes, "status": "failed",
+                "train_minutes": minutes, "seed": seed, "replay_ratio": replay_ratio,
+                "lr": lr, "status": "failed",
                 "batch_size": batch_size, "elapsed_s": round(elapsed, 1),
                 "returncode": code, "log_file": str(log_file), "ts": time.time(),
             })
             print(f"  FAILED (code {code}), see {log_file}")
             break
 
-        regenerate_plot()
+        regenerate_plot(cfg)
 
-    regenerate_plot()
+    regenerate_plot(cfg)
     print("sweep complete")
 
 

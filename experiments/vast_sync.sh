@@ -28,10 +28,17 @@ cmd="${1:-}"
 case "$cmd" in
     push)
         ssh $SSH_OPTS "$REMOTE" "mkdir -p $REMOTE_DIR"
+        # VAST_SKIP_SYNTHETIC=1 also drops data/synthetic/ (5.5G of cloned-voice
+        # training data) -- for a push that only needs data/generation/recordings/
+        # (e.g. experiments/run_agent_instructions.py), not the synthetic sweep.
+        extra_excludes=(--exclude data/synthetic/.venv)
+        if [ "${VAST_SKIP_SYNTHETIC:-0}" = "1" ]; then
+            extra_excludes=(--exclude data/synthetic)
+        fi
         rsync -az --info=progress2 -e "ssh $SSH_OPTS" \
             --exclude .venv --exclude .git --exclude lora_work --exclude lora_runs \
             --exclude __pycache__ --exclude '*.egg-info' \
-            --exclude data/synthetic/.venv \
+            "${extra_excludes[@]}" \
             --exclude android \
             ./ "$REMOTE:$REMOTE_DIR/"
         ;;
@@ -46,8 +53,19 @@ case "$cmd" in
         rsync -az --info=progress2 -e "ssh $SSH_OPTS" \
             "$REMOTE:$REMOTE_DIR/lora_runs/sweep/" lora_runs/sweep/ || true
         ;;
+    pull-agent-instructions)
+        # experiments/run_agent_instructions.py's results log + tuned
+        # adapters (summary.json + adapter.safetensors per run; the
+        # "adapted" merged-export dir is already deleted remote-side).
+        rsync -az --info=progress2 -e "ssh $SSH_OPTS" \
+            "$REMOTE:$REMOTE_DIR/experiments/agent_instructions_log.jsonl" \
+            experiments/agent_instructions_log.jsonl || true
+        mkdir -p lora_runs/agent_instructions
+        rsync -az --info=progress2 -e "ssh $SSH_OPTS" \
+            "$REMOTE:$REMOTE_DIR/lora_runs/agent_instructions/" lora_runs/agent_instructions/ || true
+        ;;
     *)
-        echo "usage: VAST_HOST=... VAST_PORT=... $0 {push|pull}" >&2
+        echo "usage: VAST_HOST=... VAST_PORT=... $0 {push|pull|pull-agent-instructions}" >&2
         exit 1
         ;;
 esac
