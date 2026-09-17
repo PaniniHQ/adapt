@@ -25,7 +25,7 @@ MODELS = {
     "tiny": "moonshine-ai/moonshine-streaming-tiny",
     "medium": "moonshine-ai/moonshine-streaming-medium",
 }
-OUT_PATH = HERE / "agent_instructions_baseline.json"
+OUT_PATH = HERE / "results/agent_instructions_baseline.json"
 
 
 def main():

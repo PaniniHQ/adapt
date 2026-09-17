@@ -43,12 +43,13 @@ case "$cmd" in
             ./ "$REMOTE:$REMOTE_DIR/"
         ;;
     pull)
+        mkdir -p experiments/results
         rsync -az --info=progress2 -e "ssh $SSH_OPTS" \
-            "$REMOTE:$REMOTE_DIR/experiments/sweep_log.jsonl" experiments/sweep_log.jsonl || true
+            "$REMOTE:$REMOTE_DIR/experiments/results/sweep_log.jsonl" experiments/results/sweep_log.jsonl || true
         rsync -az --info=progress2 -e "ssh $SSH_OPTS" \
-            "$REMOTE:$REMOTE_DIR/experiments/plot.png" experiments/plot.png || true
+            "$REMOTE:$REMOTE_DIR/experiments/results/plot.png" experiments/results/plot.png || true
         rsync -az --info=progress2 -e "ssh $SSH_OPTS" \
-            "$REMOTE:$REMOTE_DIR/experiments/sweep_stdout.log" experiments/sweep_stdout.log || true
+            "$REMOTE:$REMOTE_DIR/experiments/results/sweep_stdout.log" experiments/results/sweep_stdout.log || true
         mkdir -p lora_runs/sweep
         rsync -az --info=progress2 -e "ssh $SSH_OPTS" \
             "$REMOTE:$REMOTE_DIR/lora_runs/sweep/" lora_runs/sweep/ || true
@@ -57,9 +58,10 @@ case "$cmd" in
         # experiments/run_agent_instructions.py's results log + tuned
         # adapters (summary.json + adapter.safetensors per run; the
         # "adapted" merged-export dir is already deleted remote-side).
+        mkdir -p experiments/results
         rsync -az --info=progress2 -e "ssh $SSH_OPTS" \
-            "$REMOTE:$REMOTE_DIR/experiments/agent_instructions_log.jsonl" \
-            experiments/agent_instructions_log.jsonl || true
+            "$REMOTE:$REMOTE_DIR/experiments/results/agent_instructions_log.jsonl" \
+            experiments/results/agent_instructions_log.jsonl || true
         mkdir -p lora_runs/agent_instructions
         rsync -az --info=progress2 -e "ssh $SSH_OPTS" \
             "$REMOTE:$REMOTE_DIR/lora_runs/agent_instructions/" lora_runs/agent_instructions/ || true

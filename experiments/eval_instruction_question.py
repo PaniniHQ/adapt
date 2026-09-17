@@ -38,7 +38,7 @@ CORE_GRID = [
 ]
 ENCODER_BOTTOM_N = 2
 RANK = 8
-OUT_PATH = HERE / "eval_instruction_question.json"
+OUT_PATH = HERE / "results/eval_instruction_question.json"
 
 
 def main():

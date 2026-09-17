@@ -1,0 +1,230 @@
+{
+  "base-tiny": {
+    "combined": 37.886792452830186,
+    "conversational": 42.870632672332384,
+    "instruction": 22.400000000000002,
+    "question": 14.184397163120568
+  },
+  "base-medium": {
+    "combined": 13.283018867924529,
+    "conversational": 16.052880075542966,
+    "instruction": 2.4,
+    "question": 2.127659574468085
+  },
+  "tiny-decoder-seed0": {
+    "combined": 31.69811320754717,
+    "conversational": 37.86591123701605,
+    "instruction": 6.4,
+    "question": 7.801418439716312
+  },
+  "tiny-decoder-seed0-rr0.8": {
+    "combined": 34.18867924528302,
+    "conversational": 41.07648725212464,
+    "instruction": 4.8,
+    "question": 8.51063829787234
+  },
+  "tiny-decoder-seed1": {
+    "combined": 33.886792452830186,
+    "conversational": 40.698772426817754,
+    "instruction": 4.8,
+    "question": 8.51063829787234
+  },
+  "tiny-decoder-seed1-rr0.8": {
+    "combined": 35.39622641509434,
+    "conversational": 42.58734655335222,
+    "instruction": 5.6000000000000005,
+    "question": 7.801418439716312
+  },
+  "tiny-decoder-seed2": {
+    "combined": 34.943396226415096,
+    "conversational": 41.54863078375826,
+    "instruction": 9.6,
+    "question": 7.801418439716312
+  },
+  "tiny-decoder-seed2-rr0.8": {
+    "combined": 34.41509433962264,
+    "conversational": 41.73748819641171,
+    "instruction": 4.8,
+    "question": 5.673758865248227
+  },
+  "tiny-decoder_encoder-seed0": {
+    "combined": 32.67924528301887,
+    "conversational": 39.565627950897074,
+    "instruction": 4.0,
+    "question": 6.382978723404255
+  },
+  "tiny-decoder_encoder-seed0-rr0.8": {
+    "combined": 34.33962264150943,
+    "conversational": 41.83191690273843,
+    "instruction": 2.4,
+    "question": 6.382978723404255
+  },
+  "tiny-decoder_encoder-seed1": {
+    "combined": 31.547169811320753,
+    "conversational": 38.52691218130311,
+    "instruction": 3.2,
+    "question": 4.25531914893617
+  },
+  "tiny-decoder_encoder-seed1-rr0.8": {
+    "combined": 33.9622641509434,
+    "conversational": 41.07648725212464,
+    "instruction": 5.6000000000000005,
+    "question": 5.673758865248227
+  },
+  "tiny-decoder_encoder-seed2": {
+    "combined": 32.9811320754717,
+    "conversational": 40.32105760151086,
+    "instruction": 3.2,
+    "question": 4.25531914893617
+  },
+  "tiny-decoder_encoder-seed2-rr0.8": {
+    "combined": 32.30188679245283,
+    "conversational": 39.09348441926346,
+    "instruction": 4.0,
+    "question": 6.382978723404255
+  },
+  "tiny-encoder_bottom-seed0": {
+    "combined": 35.69811320754717,
+    "conversational": 42.492917847025495,
+    "instruction": 8.799999999999999,
+    "question": 8.51063829787234
+  },
+  "tiny-encoder_bottom-seed0-rr0.8": {
+    "combined": 38.86792452830189,
+    "conversational": 45.51463644948065,
+    "instruction": 12.8,
+    "question": 12.056737588652481
+  },
+  "tiny-encoder_bottom-seed1": {
+    "combined": 40.52830188679245,
+    "conversational": 48.44192634560906,
+    "instruction": 13.600000000000001,
+    "question": 4.964539007092199
+  },
+  "tiny-encoder_bottom-seed1-rr0.8": {
+    "combined": 41.056603773584904,
+    "conversational": 47.875354107648725,
+    "instruction": 18.4,
+    "question": 9.929078014184398
+  },
+  "tiny-encoder_bottom-seed2": {
+    "combined": 39.24528301886793,
+    "conversational": 46.93106704438149,
+    "instruction": 9.6,
+    "question": 7.801418439716312
+  },
+  "tiny-encoder_bottom-seed2-rr0.8": {
+    "combined": 37.81132075471698,
+    "conversational": 45.04249291784703,
+    "instruction": 8.0,
+    "question": 9.929078014184398
+  },
+  "medium-decoder-seed0": {
+    "combined": 13.433962264150942,
+    "conversational": 16.052880075542966,
+    "instruction": 2.4,
+    "question": 3.546099290780142
+  },
+  "medium-decoder-seed0-rr0.8": {
+    "combined": 14.037735849056604,
+    "conversational": 16.80830972615675,
+    "instruction": 3.2,
+    "question": 2.8368794326241136
+  },
+  "medium-decoder-seed1": {
+    "combined": 13.132075471698112,
+    "conversational": 15.675165250236073,
+    "instruction": 2.4,
+    "question": 3.546099290780142
+  },
+  "medium-decoder-seed1-rr0.8": {
+    "combined": 14.79245283018868,
+    "conversational": 17.56373937677054,
+    "instruction": 3.2,
+    "question": 4.25531914893617
+  },
+  "medium-decoder-seed2": {
+    "combined": 13.584905660377359,
+    "conversational": 16.24173748819641,
+    "instruction": 2.4,
+    "question": 3.546099290780142
+  },
+  "medium-decoder-seed2-rr0.8": {
+    "combined": 13.20754716981132,
+    "conversational": 15.864022662889518,
+    "instruction": 2.4,
+    "question": 2.8368794326241136
+  },
+  "medium-decoder_encoder-seed0": {
+    "combined": 14.264150943396226,
+    "conversational": 17.37488196411709,
+    "instruction": 2.4,
+    "question": 1.4184397163120568
+  },
+  "medium-decoder_encoder-seed0-rr0.8": {
+    "combined": 14.264150943396226,
+    "conversational": 17.186024551463642,
+    "instruction": 2.4,
+    "question": 2.8368794326241136
+  },
+  "medium-decoder_encoder-seed1": {
+    "combined": 13.660377358490566,
+    "conversational": 16.619452313503306,
+    "instruction": 2.4,
+    "question": 1.4184397163120568
+  },
+  "medium-decoder_encoder-seed1-rr0.8": {
+    "combined": 12.90566037735849,
+    "conversational": 15.58073654390935,
+    "instruction": 3.2,
+    "question": 1.4184397163120568
+  },
+  "medium-decoder_encoder-seed2": {
+    "combined": 16.30188679245283,
+    "conversational": 19.64117091595845,
+    "instruction": 3.2,
+    "question": 2.8368794326241136
+  },
+  "medium-decoder_encoder-seed2-rr0.8": {
+    "combined": 14.943396226415096,
+    "conversational": 17.94145420207743,
+    "instruction": 3.2,
+    "question": 2.8368794326241136
+  },
+  "medium-encoder_bottom-seed0": {
+    "combined": 19.09433962264151,
+    "conversational": 23.229461756373937,
+    "instruction": 0.8,
+    "question": 4.25531914893617
+  },
+  "medium-encoder_bottom-seed0-rr0.8": {
+    "combined": 18.49056603773585,
+    "conversational": 21.718602455146367,
+    "instruction": 9.6,
+    "question": 2.127659574468085
+  },
+  "medium-encoder_bottom-seed1": {
+    "combined": 16.830188679245282,
+    "conversational": 20.49102927289896,
+    "instruction": 2.4,
+    "question": 2.127659574468085
+  },
+  "medium-encoder_bottom-seed1-rr0.8": {
+    "combined": 18.18867924528302,
+    "conversational": 21.624173748819643,
+    "instruction": 4.8,
+    "question": 4.25531914893617
+  },
+  "medium-encoder_bottom-seed2": {
+    "combined": 16.37735849056604,
+    "conversational": 19.924457034938623,
+    "instruction": 2.4,
+    "question": 2.127659574468085
+  },
+  "medium-encoder_bottom-seed2-rr0.8": {
+    "combined": 17.58490566037736,
+    "conversational": 21.34088762983947,
+    "instruction": 2.4,
+    "question": 2.8368794326241136
+  }
+}

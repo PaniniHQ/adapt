@@ -121,8 +121,8 @@ SWEEPS = {
         train_manifest=REPO_ROOT / "data/synthetic/en-in/metadata.jsonl",
         work_dir=REPO_ROOT / "lora_work/sweep",
         out_root=REPO_ROOT / "lora_runs/sweep",
-        log_path=HERE / "sweep_log.jsonl",
-        plot_path=HERE / "plot.png",
+        log_path=HERE / "results/sweep_log.jsonl",
+        plot_path=HERE / "results/plot.png",
         train_label="synthetic, cloned voice",
     ),
     "real": SweepConfig(
@@ -131,8 +131,8 @@ SWEEPS = {
         train_manifest=REPO_ROOT / "data/generation/recordings/Abhinav Tushar/en-in/news/metadata.jsonl",
         work_dir=REPO_ROOT / "lora_work/sweep_real",
         out_root=REPO_ROOT / "lora_runs/sweep_real",
-        log_path=HERE / "sweep_log_real.jsonl",
-        plot_path=HERE / "plot_real.png",
+        log_path=HERE / "results/sweep_log_real.jsonl",
+        plot_path=HERE / "results/plot_real.png",
         train_label="real recorded audio",
     ),
 }

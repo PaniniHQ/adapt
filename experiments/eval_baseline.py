@@ -33,7 +33,7 @@ MODELS = {
 }
 
 EVAL_MANIFEST = REPO_ROOT / "data/generation/recordings/Abhinav Tushar/en-in/mixed/metadata.jsonl"
-OUT_PATH = HERE / "baseline_wer_same_pipeline.json"
+OUT_PATH = HERE / "results/baseline_wer_same_pipeline.json"
 
 
 def main():

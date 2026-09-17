@@ -60,7 +60,7 @@ EVAL_MANIFEST = SPLIT_DIR / "eval5min.jsonl"
 
 WORK_DIR = REPO_ROOT / "lora_work/agent_instructions"
 OUT_ROOT = REPO_ROOT / "lora_runs/agent_instructions"
-LOG_PATH = HERE / "agent_instructions_log.jsonl"
+LOG_PATH = HERE / "results/agent_instructions_log.jsonl"
 
 DEFAULT_BATCH_SIZE = 8
 

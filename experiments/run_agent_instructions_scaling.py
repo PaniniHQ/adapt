@@ -167,7 +167,7 @@ def main():
     ap.add_argument("--no-gradient-checkpointing", action="store_true")
     args = ap.parse_args()
 
-    log_path = HERE / f"agent_instructions_scaling_{args.tag}_log.jsonl"
+    log_path = HERE / f"results/agent_instructions_scaling_{args.tag}_log.jsonl"
     out_root = REPO_ROOT / f"lora_runs/agent_instructions_scaling_{args.tag}"
     work_dir = REPO_ROOT / f"lora_work/agent_instructions_scaling_{args.tag}"
 

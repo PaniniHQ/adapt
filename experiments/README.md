@@ -18,6 +18,14 @@ Eval is always the real, conversational, held-out `en-in` recordings
 never the synthetic data, so the WER curve reflects generalization to real
 speech, not memorization of the clone's own voice/style.
 
+**Layout:** `experiments/*.py`/`*.sh` are the runnable scripts (drivers,
+one per experiment, plus `vast_setup.sh`/`vast_sync.sh` for the rented-GPU
+path). Everything each one produces — JSONL logs, JSON summaries, plots —
+lands in `experiments/results/`, one flat directory rather than scattered
+alongside the code that generated it. Curated findings belong here and in
+[The Replay Effect](); raw
+`results/` files are for re-deriving those, not for reading directly.
+
 **Scope (v1, done):** tiny model only, `decoder` + `decoder_encoder`
 variants, 5/10/20/30 minutes of data — 8 runs, trimmed down from an
 original 48-run plan (tiny+medium x 3 variants x 8 sizes up to 60min,
@@ -31,8 +39,8 @@ widen to pick them back up.
 
 ```shell
 uv run experiments/run_sweep.py --status   # text table, current state of every run
-open experiments/plot.png                  # redrawn after every completed run
-tail -f experiments/sweep_log.jsonl        # raw JSONL: one line per status change
+open experiments/results/plot.png          # redrawn after every completed run
+tail -f experiments/results/sweep_log.jsonl # raw JSONL: one line per status change
 ```
 
 `sweep_log.jsonl` is append-only; a run_id can appear multiple times
@@ -153,7 +161,7 @@ inference/scoring path as `eval_baseline.py` and the sweep's own eval
 (`moonshine_voice.lora.train`'s `transcribe()` + `corpus_wer()`, full HF
 `model.generate()`, not the exported/quantized ONNX path). Synthetic-data
 (`lora_runs/sweep`) models were deliberately excluded — real-data adapters
-only. Raw per-run numbers: `experiments/eval_instruction_question.json`.
+only. Raw per-run numbers: `experiments/results/eval_instruction_question.json`.
 
 **instruction + question combined (28 clips)**
 
@@ -224,6 +232,87 @@ only. Raw per-run numbers: `experiments/eval_instruction_question.json`.
    halved WER) — these three sets are each a different register the
    adapters weren't tuned for, so this is closer to measuring
    generalization/robustness than in-domain adaptation quality.
+
+## Does domain-matched training regress the speaker's other registers?
+
+`run_agent_instructions.py` (see `data/synthetic/`-adjacent
+`lora_runs/agent_instructions/`) trains directly on the
+`custom_agent_instructions` register — a much bigger win *on that register*
+(10.28% → ~6.2% for medium·decoder) than any cross-domain adapter above
+managed. But every one of those checkpoints was also only ever evaluated
+against its own held-out agent_instructions slice. The open question: does
+narrow, domain-matched training regress the speaker's *other* registers —
+the same conversational/instruction/question sets used above — or does it
+hold up, which would be a real hint that these adapters are picking up
+something more speaker-general than just target-domain vocabulary?
+
+`experiments/eval_agent_instructions_cross.py` answers this: it takes every
+checkpoint in `lora_runs/agent_instructions/` (tiny/medium × decoder/
+decoder_encoder/encoder_bottom × 3 seeds × replay_ratio {0.5, 0.8}) and
+scores it against the conversational ("mixed", 109 clips), instruction (12),
+and question (16) sets — none of which these adapters ever trained on.
+Results: `experiments/results/eval_agent_instructions_cross.json`.
+
+**Conversational WER, mean across seeds/replay-ratio (n=6 per row):**
+
+| Model · variant | Conversational WER | vs. base |
+|---|---:|---:|
+| base-tiny | 42.87% | — |
+| tiny · decoder | 40.92% | **−1.95** |
+| tiny · decoder_encoder | 40.07% | **−2.80** |
+| tiny · encoder_bottom | 46.05% | **+3.18** |
+| base-medium | 16.05% | — |
+| medium · decoder | 16.37% | +0.32 (noise) |
+| medium · decoder_encoder | 17.39% | +1.34 |
+| medium · encoder_bottom | 21.39% | **+5.34** |
+
+**Findings:**
+
+1. **`decoder` and `decoder_encoder` don't regress conversational WER** —
+   for tiny, all 6 checkpoints of each variant (mean ± sd) beat the
+   42.87% base floor: `decoder` 40.92±1.49%, `decoder_encoder`
+   40.07±1.14% — fairly consistent, not driven by one outlier. For medium,
+   `decoder` is flat (16.37±0.64%, mixed above/below base) and
+   `decoder_encoder` is a small but fairly consistent regression
+   (17.39±1.24%, 5 of 6 checkpoints worse than base).
+2. **`encoder_bottom` is the one clear loser, on both models** — 46.05±1.99%
+   for tiny (+3.18pp) and 21.39±1.04% for medium (+5.34pp), both well
+   outside their own seed spread, the opposite of "gentler,
+   less-overfitting" the Euphonia framing would predict. It was also the
+   *best* cross-domain performer in the other direction (§ above,
+   `medium-encoder_bottom-10min`'s 8.67% agent_instructions score) — so its
+   behavior is asymmetric: good at donating *into* agent_instructions from
+   other domains, bad at retaining other domains once trained narrowly *on*
+   agent_instructions. Plausible explanation: its trainable surface is tiny
+   (20,480-43,008 params, bottom 2 encoder layers only), so a narrow
+   9-12-minute domain-specific training set may force higher-magnitude,
+   more destructive updates concentrated in a small subspace, vs.
+   `decoder_encoder`'s much larger capacity (122,880-587,776 params across
+   every layer) having more room to add a domain-specific delta without
+   overwriting general acoustic competence.
+3. **What this can't tell apart, and doesn't yet support**: whether tiny's
+   improvement reflects the speaker's *voice* transferring across
+   registers, vs. shared recording conditions (same mic/room in every
+   dataset here), vs. conversational/agent_instructions simply overlapping
+   more than assumed, vs. tiny being undertrained enough that almost any
+   further real-speech fine-tuning helps it regardless of whose voice it
+   is. Every eval set here is the same one speaker — nothing rules those
+   alternatives out. And the effect size (2-3pp/~6% relative) is far
+   smaller than domain-matched training's own win (10.28%→6.15%, ~40%
+   relative) — domain match looks like the dominant lever on the evidence
+   so far, any voice-general transfer a minor secondary one.
+4. **instruction/question WER drops sharply for every variant, including
+   encoder_bottom** (e.g. tiny base instruction 22.40% → 3.7-11.9% across
+   variants) — but these are 12-16-clip sets, already flagged above as too
+   small to trust rankings within a point or two of each other. Treat this
+   as "fine-tuning of any kind helps here," not a clean per-variant
+   comparison.
+5. **Practical takeaway for building a model tuned to this speaker
+   generally** (not just one register): `decoder` or `decoder_encoder` are
+   the safer choice if the training data available is domain-narrow —
+   `encoder_bottom`'s parameter efficiency comes at the cost of narrow-data
+   robustness. But actually confirming "voice, not domain" needs the
+   isolation experiment finding 3 describes, not just this cross-eval.
 
 ## Fixed choices, and why
 
