@@ -21,6 +21,26 @@ to encoder self-attention q/k/v too, under three selectable ``variant``s:
   whole encoder, with less overfitting risk on a small personal dataset.
   See README.org's on-device-fine-tuning-research discussion for the
   citation.
+- "full": no LoRA at all -- every model parameter is trainable and the
+  "adapter" checkpoint is a full state_dict snapshot rather than a few
+  rank-8 tensors. Added for the tiny-only full-finetune arm of the
+  voice-vs-domain isolation experiment (see experiments/README.md):
+  tiny is small enough (44M params) that full finetuning on a few minutes
+  of speaker audio is cheap on a rented GPU, and it's the natural upper
+  bound to compare LoRA against. In practice this arm regressed the
+  conversational eval badly (~42% -> ~57% WER, best_step=100 for every
+  seed -- diverging almost immediately, not slowly overfitting): no LoRA
+  subspace constraint and no replay anchor on a 44M-param model given free
+  rein over ~17 minutes of data is enough to actively damage general ASR
+  competence, not just fail to help it.
+- "encoder_bottom_full": the middle ground "full" turned out to need --
+  full-rank (not LoRA-restricted) fine-tuning of ONLY the bottom
+  ``encoder_bottom_n`` encoder layers (same site "full" touches, LoRA's
+  rank-8 restriction just removed). Keeps the small "destructible surface"
+  that likely kept encoder_bottom's LoRA variant from also diverging, while
+  giving those few layers real full-rank capacity instead of a rank-8
+  bottleneck -- worth trying since tiny's LoRA ceiling (~36% best case)
+  looked capacity-limited, not recipe-limited.
 
 Not meant to be imported by moonshine_voice itself -- see
 train_lora_encoder.py for how this gets spliced into the packaged training
@@ -35,11 +55,13 @@ import torch.nn as nn
 from moonshine_voice.lora.adapter import (  # noqa: F401 -- re-exported for callers
     QKV,
     LoRALinear,
-    adapter_parameters,
-    freeze_backbone,
+    adapter_parameters as _base_adapter_parameters,
+    freeze_backbone as _base_freeze_backbone,
 )
 
-VARIANTS = ("decoder", "decoder_encoder", "encoder_bottom")
+VARIANTS = ("decoder", "decoder_encoder", "encoder_bottom", "full", "encoder_bottom_full")
+_FULL_KEY = "full"
+_LAYERS_KEY = "layers"
 
 
 def _add_lora_to_module(model, module_name, rank, alpha, gen, layer_indices=None):
@@ -79,9 +101,21 @@ def add_lora(model, rank=8, alpha=None, seed=0, variant="decoder", encoder_botto
     freeze_backbone only ever do `for group in sites.values(): for module in
     group: ...`, so they work unmodified on this dict too (imported above,
     not reimplemented here).
+
+    ``variant="full"``/``"encoder_bottom_full"`` are the odd ones out: they
+    don't touch the model's architecture at all and return a sentinel dict
+    (``{_FULL_KEY: model}`` / ``{_LAYERS_KEY: {layer_idx: module}}``)
+    instead, shapes the rest of this module's functions (and the
+    freeze_backbone/adapter_parameters overrides below) special-case.
     """
     if variant not in VARIANTS:
         raise ValueError(f"variant must be one of {VARIANTS}, got {variant!r}")
+    if variant == "full":
+        return {_FULL_KEY: model}
+    if variant == "encoder_bottom_full":
+        n_layers = len(model.model.encoder.layers)
+        bottom = range(min(encoder_bottom_n, n_layers))
+        return {_LAYERS_KEY: {i: model.model.encoder.layers[i] for i in bottom}}
     alpha = float(rank if alpha is None else alpha)
     gen = torch.Generator(device="cpu").manual_seed(seed)
     sites = {}
@@ -108,6 +142,14 @@ def add_lora(model, rank=8, alpha=None, seed=0, variant="decoder", encoder_botto
 
 
 def adapter_state(sites):
+    if _FULL_KEY in sites:
+        return {k: v.detach().cpu().clone() for k, v in sites[_FULL_KEY].state_dict().items()}
+    if _LAYERS_KEY in sites:
+        state = {}
+        for i, layer in sites[_LAYERS_KEY].items():
+            for k, v in layer.state_dict().items():
+                state[f"layer.{i}.{k}"] = v.detach().cpu().clone()
+        return state
     state = {}
     for (module, i), group in sites.items():
         state[f"{module}.{i}.down"] = group[0].down.weight.detach().cpu().clone()
@@ -117,6 +159,15 @@ def adapter_state(sites):
 
 
 def load_adapter_state(sites, state, device):
+    if _FULL_KEY in sites:
+        sites[_FULL_KEY].load_state_dict({k: v.to(device) for k, v in state.items()})
+        return
+    if _LAYERS_KEY in sites:
+        for i, layer in sites[_LAYERS_KEY].items():
+            prefix = f"layer.{i}."
+            sub = {k[len(prefix):]: v.to(device) for k, v in state.items() if k.startswith(prefix)}
+            layer.load_state_dict(sub)
+        return
     with torch.no_grad():
         for (module, i), group in sites.items():
             group[0].down.weight.copy_(state[f"{module}.{i}.down"].to(device))
@@ -126,9 +177,58 @@ def load_adapter_state(sites, state, device):
 
 def merge_and_restore(model, sites):
     """Fold the side paths in and put the plain nn.Linear back -- same
-    contract as the packaged version, generalized over module name."""
+    contract as the packaged version, generalized over module name.
+
+    No-op for "full"/"encoder_bottom_full": there's no side path to fold,
+    the model's architecture was never touched.
+    """
+    if _FULL_KEY in sites or _LAYERS_KEY in sites:
+        return
     for (module, i), group in sites.items():
         attn = getattr(model.model, module).layers[i].self_attn
         for role, m in zip(QKV, group):
             m.merge_()
             setattr(attn, role, m.base)
+
+
+def freeze_backbone(model, sites):
+    """Same contract as moonshine_voice.lora.adapter.freeze_backbone, plus
+    a "full" case: every parameter trainable instead of just the adapter's.
+
+    train_lora_encoder.py monkeypatches this name into
+    moonshine_voice.lora.train's namespace alongside add_lora/adapter_state/
+    etc. (it isn't enough to just re-export the packaged version here, the
+    way the non-"full" variants can: the packaged freeze_backbone assumes
+    every ``sites`` value is a list of LoRALinear-like modules with a
+    ``.down``/``.up``, which "full"'s single {_FULL_KEY: model} entry isn't).
+    """
+    if _FULL_KEY in sites:
+        for param in sites[_FULL_KEY].parameters():
+            param.requires_grad_(True)
+        return sum(p.numel() for p in sites[_FULL_KEY].parameters() if p.requires_grad)
+    if _LAYERS_KEY in sites:
+        for param in model.parameters():
+            param.requires_grad_(False)
+        count = 0
+        for layer in sites[_LAYERS_KEY].values():
+            for param in layer.parameters():
+                param.requires_grad_(True)
+                count += param.numel()
+        return count
+    return _base_freeze_backbone(model, sites)
+
+
+def adapter_parameters(sites):
+    """Same contract as moonshine_voice.lora.adapter.adapter_parameters,
+    plus "full" (every model parameter) and "encoder_bottom_full" (every
+    parameter of the selected layers only) cases. See freeze_backbone's
+    docstring for why this needs to be monkeypatched too, not just re-used.
+    """
+    if _FULL_KEY in sites:
+        yield from sites[_FULL_KEY].parameters()
+        return
+    if _LAYERS_KEY in sites:
+        for layer in sites[_LAYERS_KEY].values():
+            yield from layer.parameters()
+        return
+    yield from _base_adapter_parameters(sites)

@@ -72,7 +72,16 @@ HERE = Path(__file__).parent
 REPO_ROOT = HERE.parent
 
 VARIANTS = ["decoder", "decoder_encoder", "encoder_bottom"]
-ENCODER_BOTTOM_N = 2  # Euphonia: bottom 2 of 8 encoder layers recovered ~91% of full-encoder gain
+# Euphonia: bottom-2-of-8 encoder layers recovered ~91% of full-encoder gain
+# -- but neither of this project's models actually has 8 encoder layers
+# (tiny: 6, medium: 14 -- checked directly against the loaded models). 2 was
+# used unchanged for both throughout this project's whole history, meaning
+# every encoder_bottom/encoder_bottom_full result on medium touched a much
+# shallower fraction of its depth (2/14 = 14%) than tiny's same n did
+# (2/6 = 33%). DEFAULT_ENCODER_BOTTOM_N is the fallback; --encoder-bottom-n
+# overrides it per invocation, e.g. to depth-match medium against tiny's
+# fraction (33% of 14 ~= 5).
+DEFAULT_ENCODER_BOTTOM_N = 2
 DEV_HOURS = 0.05  # fixed 3 min for every run, so one cache build covers the whole sweep
 MAX_STEPS = 1500  # half the packaged default of 3000, to bound worst-case run time
 
@@ -105,7 +114,7 @@ MODELS = {
 @dataclass(frozen=True)
 class SweepConfig:
     model_order: list[str]
-    train_minutes: list[int]
+    train_minutes: list[int | None]  # None = "all data past the dev slice", see size_tag()
     train_manifest: Path
     work_dir: Path
     out_root: Path
@@ -135,6 +144,60 @@ SWEEPS = {
         plot_path=HERE / "results/plot_real.png",
         train_label="real recorded audio",
     ),
+    # "voice_lora"/"voice_full": the voice-vs-domain isolation experiment
+    # (experiments/README.md). Same news-register real audio as "real" above
+    # (never agent_instructions data -- the whole point is training on a
+    # register unrelated to agent_instructions and checking whether that
+    # still helps agent_instructions WER, which would be evidence of
+    # speaker-general "voice" transfer rather than just domain-vocab
+    # exposure), but at replay_ratio=0 with a lower --lr than any previously
+    # tried (--replay-ratio/--lr are passed at the CLI, not baked in here),
+    # a single "all data" size instead of a data-scaling curve, and eval'd
+    # afterward against both the mixed set and the agent_instructions
+    # eval5min.jsonl split by experiments/eval_voice_vs_domain.py (this
+    # module's own EVAL_MANIFEST/regenerate_plot only ever look at "mixed").
+    # Split in two because "full" (no-LoRA finetune) is tiny-only.
+    "voice_lora": SweepConfig(
+        model_order=["tiny", "medium"],
+        train_minutes=[None],
+        train_manifest=REPO_ROOT / "data/generation/recordings/Abhinav Tushar/en-in/news/metadata.jsonl",
+        work_dir=REPO_ROOT / "lora_work/voice_lora",
+        out_root=REPO_ROOT / "lora_runs/voice_lora",
+        log_path=HERE / "results/voice_lora_log.jsonl",
+        plot_path=HERE / "results/plot_voice_lora.png",
+        train_label="real recorded audio, all (voice-vs-domain isolation)",
+    ),
+    "voice_full": SweepConfig(
+        model_order=["tiny"],
+        train_minutes=[None],
+        train_manifest=REPO_ROOT / "data/generation/recordings/Abhinav Tushar/en-in/news/metadata.jsonl",
+        work_dir=REPO_ROOT / "lora_work/voice_full",
+        out_root=REPO_ROOT / "lora_runs/voice_full",
+        log_path=HERE / "results/voice_full_log.jsonl",
+        plot_path=HERE / "results/plot_voice_full.png",
+        train_label="real recorded audio, all, full finetune (voice-vs-domain isolation)",
+    ),
+    # variant=encoder_bottom_full: "full" (whole-model finetune) regressed
+    # the conversational eval badly on tiny (~42% -> ~57% WER, diverging
+    # almost immediately -- see experiments/README.md). This tests whether
+    # that was "too much free capacity" rather than "the LR/replay recipe":
+    # full-rank (not LoRA-restricted) finetuning of just the bottom
+    # --encoder-bottom-n encoder layers, same site LoRA's encoder_bottom
+    # variant touches, at the same lr/replay_ratio "full" used for a clean
+    # comparison. Started tiny-only (it was the model with the LoRA-ceiling
+    # problem this was meant to fix); medium added after tiny's result came
+    # back as the best tiny recipe in the whole isolation experiment, to see
+    # if it's a tiny-capacity-specific fix or generalizes.
+    "voice_bottom_full": SweepConfig(
+        model_order=["tiny", "medium"],
+        train_minutes=[None],
+        train_manifest=REPO_ROOT / "data/generation/recordings/Abhinav Tushar/en-in/news/metadata.jsonl",
+        work_dir=REPO_ROOT / "lora_work/voice_bottom_full",
+        out_root=REPO_ROOT / "lora_runs/voice_bottom_full",
+        log_path=HERE / "results/voice_bottom_full_log.jsonl",
+        plot_path=HERE / "results/plot_voice_bottom_full.png",
+        train_label="real recorded audio, all, encoder-bottom full finetune (voice-vs-domain isolation)",
+    ),
 }
 
 
@@ -157,19 +220,28 @@ def batch_size_ladder(start: int) -> list[int]:
     return sizes
 
 
+def size_tag(minutes: int | None) -> str:
+    # None = no --train-hours cap, i.e. "all data past the dev slice" (see
+    # run_one()) -- matches run_agent_instructions_scaling.py's convention.
+    return "all" if minutes is None else f"{minutes}min"
+
+
 def run_id(
-    model_size: str, variant: str, minutes: int, seed: int = 0,
+    model_size: str, variant: str, minutes: int | None, seed: int = 0,
     replay_ratio: float = DEFAULT_REPLAY_RATIO, lr: float = DEFAULT_LR,
+    encoder_bottom_n: int = DEFAULT_ENCODER_BOTTOM_N,
 ) -> str:
-    # seed 0 / the default replay ratio / the default lr keep the un-suffixed
-    # name already used by every run logged so far (both experiments), so
-    # existing "done" rows stay resumable as-is.
+    # seed 0 / the default replay ratio / the default lr / the default
+    # encoder-bottom-n keep the un-suffixed name already used by every run
+    # logged so far, so existing "done" rows stay resumable as-is.
     suffix = "" if seed == 0 else f"-seed{seed}"
     if replay_ratio != DEFAULT_REPLAY_RATIO:
         suffix += f"-rr{replay_ratio:g}"
     if lr != DEFAULT_LR:
         suffix += f"-lr{lr:g}"
-    return f"{model_size}-{variant}-{minutes}min{suffix}"
+    if encoder_bottom_n != DEFAULT_ENCODER_BOTTOM_N:
+        suffix += f"-ebn{encoder_bottom_n}"
+    return f"{model_size}-{variant}-{size_tag(minutes)}{suffix}"
 
 
 def read_log(cfg: SweepConfig) -> list[dict]:
@@ -200,8 +272,9 @@ def append_log(cfg: SweepConfig, row: dict) -> None:
 def run_one(
     cfg: SweepConfig, model_size: str, variant: str, minutes: int, seed: int,
     replay_ratio: float, lr: float, batch_size: int, no_checkpointing: bool,
+    encoder_bottom_n: int = DEFAULT_ENCODER_BOTTOM_N,
 ) -> tuple[int, float, Path, Path]:
-    rid = run_id(model_size, variant, minutes, seed, replay_ratio, lr)
+    rid = run_id(model_size, variant, minutes, seed, replay_ratio, lr, encoder_bottom_n)
     out_dir = cfg.out_root / rid
     out_dir.mkdir(parents=True, exist_ok=True)
     cmd = [
@@ -210,7 +283,6 @@ def run_one(
         "--eval-manifest", str(EVAL_MANIFEST),
         "--model", MODELS[model_size],
         "--variant", variant,
-        "--train-hours", str(minutes / 60),
         "--dev-hours", str(DEV_HOURS),
         "--seed", str(seed),
         "--replay-ratio", str(replay_ratio),
@@ -221,8 +293,12 @@ def run_one(
         "--work-dir", str(cfg.work_dir),
         "--eval",
     ]
-    if variant == "encoder_bottom":
-        cmd += ["--encoder-bottom-n", str(ENCODER_BOTTOM_N)]
+    if minutes is not None:
+        # None = no --train-hours cap -- moonshine_voice.lora.train then uses
+        # everything in the manifest past the --dev-hours holdout.
+        cmd += ["--train-hours", str(minutes / 60)]
+    if variant in ("encoder_bottom", "encoder_bottom_full"):
+        cmd += ["--encoder-bottom-n", str(encoder_bottom_n)]
     if no_checkpointing:
         cmd += ["--no-gradient-checkpointing"]
     log_file = out_dir / "run.log"
@@ -247,10 +323,12 @@ def looks_like_oom(log_file: Path) -> bool:
 
 
 def build_plan(
-    cfg: SweepConfig, variants: list[str] | None = None, seeds: list[int] | None = None
+    cfg: SweepConfig, variants: list[str] | None = None, seeds: list[int] | None = None,
+    models: list[str] | None = None,
 ) -> list[tuple[str, str, int, int]]:
     variants = variants if variants is not None else VARIANTS
     seeds = seeds if seeds is not None else [0]
+    models = models if models is not None else cfg.model_order
     # seed outermost: seed 0 (already-run grid, for either experiment) is
     # entirely "done" and skips instantly, then each additional seed runs
     # as a full pass -- no effect on correctness, just readable progress.
@@ -259,7 +337,7 @@ def build_plan(
         for seed in seeds
         for minutes in cfg.train_minutes
         for variant in variants
-        for model in cfg.model_order
+        for model in models
     ]
 
 
@@ -281,6 +359,11 @@ def regenerate_plot(cfg: SweepConfig) -> None:
         if r["status"] == "done"
         and r.get("replay_ratio", DEFAULT_REPLAY_RATIO) == DEFAULT_REPLAY_RATIO
         and r.get("lr", DEFAULT_LR) == DEFAULT_LR
+        # this plot is an x=train_minutes line chart; a "voice_lora"/"voice_full"
+        # row (single fixed "all data" size, train_minutes=None) has no x to
+        # plot and would crash matplotlib -- those experiments get their own
+        # table-style report instead, see experiments/README.md.
+        and r.get("train_minutes") is not None
     ]
 
     fig, axes = plt.subplots(1, 2, figsize=(13, 5.5), sharey=False)
@@ -288,7 +371,7 @@ def regenerate_plot(cfg: SweepConfig) -> None:
     labels = {
         "decoder": "decoder-only",
         "decoder_encoder": "decoder+encoder",
-        "encoder_bottom": f"encoder bottom-{ENCODER_BOTTOM_N} (Euphonia-style)",
+        "encoder_bottom": f"encoder bottom-{DEFAULT_ENCODER_BOTTOM_N} (Euphonia-style)",
     }
 
     for ax, model in zip(axes, cfg.model_order):
@@ -334,13 +417,14 @@ def regenerate_plot(cfg: SweepConfig) -> None:
 def print_status(
     cfg: SweepConfig, seeds: list[int] | None = None,
     replay_ratio: float = DEFAULT_REPLAY_RATIO, lr: float = DEFAULT_LR,
+    encoder_bottom_n: int = DEFAULT_ENCODER_BOTTOM_N,
 ) -> None:
     latest = latest_status(read_log(cfg))
     plan = build_plan(cfg, seeds=seeds)
     counts = {"done": 0, "running": 0, "failed": 0, "pending": 0}
     print(f"{'run_id':40s} {'status':10s} {'eval_wer':>10s} {'elapsed_s':>10s}")
     for model, variant, minutes, seed in plan:
-        rid = run_id(model, variant, minutes, seed, replay_ratio, lr)
+        rid = run_id(model, variant, minutes, seed, replay_ratio, lr, encoder_bottom_n)
         row = latest.get(rid)
         status = row["status"] if row else "pending"
         counts[status] = counts.get(status, 0) + 1
@@ -378,6 +462,14 @@ def main():
         help=f"comma-separated subset of variants to run this invocation "
         f"(default: all of {','.join(VARIANTS)}). Doesn't touch already-'done' "
         "rows either way; just narrows what this pass attempts.",
+    )
+    ap.add_argument(
+        "--models", type=str, default=None,
+        help="comma-separated subset of models to run this invocation "
+        "(default: the experiment config's own model_order). Doesn't touch "
+        "already-'done' rows either way; just narrows what this pass attempts "
+        "-- e.g. --models medium to add a model-specific value to an "
+        "experiment without re-running every other model in it.",
     )
     ap.add_argument(
         "--seeds", type=str, default="0",
@@ -422,16 +514,29 @@ def main():
         "intensity, not replay content. Non-default values get a '-lrN' "
         "run_id suffix so they can't collide with the default's rows.",
     )
+    ap.add_argument(
+        "--encoder-bottom-n", type=int, default=DEFAULT_ENCODER_BOTTOM_N,
+        help=f"number of bottom encoder layers touched by 'encoder_bottom'/"
+        f"'encoder_bottom_full' (default {DEFAULT_ENCODER_BOTTOM_N}, applies "
+        "to both models identically unless overridden -- see the constant's "
+        "comment above: 2 is a much shallower depth-fraction of medium's 14 "
+        "encoder layers than of tiny's 6, so a medium-specific value is "
+        "worth trying, e.g. 5 to depth-match tiny's 2/6 ~= 33%. Non-default "
+        "values get a '-ebnN' run_id suffix so they can't collide with the "
+        "default's rows.",
+    )
     args = ap.parse_args()
     cfg = SWEEPS[args.experiment]
     batch_sizes = batch_size_ladder(args.batch_size)
     variants = args.variants.split(",") if args.variants else None
+    models = args.models.split(",") if args.models else None
     seeds = [int(s) for s in args.seeds.split(",")]
     replay_ratio = args.replay_ratio
     lr = args.lr
+    encoder_bottom_n = args.encoder_bottom_n
 
     if args.status:
-        print_status(cfg, seeds, replay_ratio, lr)
+        print_status(cfg, seeds, replay_ratio, lr, encoder_bottom_n)
         return
 
     if not cfg.train_manifest.exists():
@@ -439,17 +544,17 @@ def main():
             f"{cfg.train_manifest} not found -- generate/record it first"
         )
 
-    plan = build_plan(cfg, variants, seeds)
-    print(f"{len(plan)} experiments planned ({len(cfg.model_order)} models x {len(variants or VARIANTS)} variants x {len(cfg.train_minutes)} sizes x {len(seeds)} seeds, replay_ratio={replay_ratio}, lr={lr})")
+    plan = build_plan(cfg, variants, seeds, models)
+    print(f"{len(plan)} experiments planned ({len(models or cfg.model_order)} models x {len(variants or VARIANTS)} variants x {len(cfg.train_minutes)} sizes x {len(seeds)} seeds, replay_ratio={replay_ratio}, lr={lr}, encoder_bottom_n={encoder_bottom_n})")
 
     if args.dry_run:
         for model, variant, minutes, seed in plan:
-            print(" ", run_id(model, variant, minutes, seed, replay_ratio, lr))
+            print(" ", run_id(model, variant, minutes, seed, replay_ratio, lr, encoder_bottom_n))
         return
 
     latest = latest_status(read_log(cfg))
     for model, variant, minutes, seed in plan:
-        rid = run_id(model, variant, minutes, seed, replay_ratio, lr)
+        rid = run_id(model, variant, minutes, seed, replay_ratio, lr, encoder_bottom_n)
         if latest.get(rid, {}).get("status") == "done":
             print(f"skip {rid} (already done)")
             continue
@@ -459,17 +564,19 @@ def main():
             append_log(cfg, {
                 "run_id": rid, "model": model, "variant": variant,
                 "train_minutes": minutes, "seed": seed, "replay_ratio": replay_ratio,
-                "lr": lr, "status": "running", "batch_size": batch_size, "ts": time.time(),
+                "lr": lr, "encoder_bottom_n": encoder_bottom_n, "status": "running",
+                "batch_size": batch_size, "ts": time.time(),
             })
             code, elapsed, summary_path, log_file = run_one(
-                cfg, model, variant, minutes, seed, replay_ratio, lr, batch_size, args.no_gradient_checkpointing
+                cfg, model, variant, minutes, seed, replay_ratio, lr, batch_size,
+                args.no_gradient_checkpointing, encoder_bottom_n,
             )
             if code == 0 and summary_path.exists():
                 summary = json.loads(summary_path.read_text())
                 append_log(cfg, {
                     "run_id": rid, "model": model, "variant": variant,
                     "train_minutes": minutes, "seed": seed, "replay_ratio": replay_ratio,
-                    "lr": lr, "status": "done",
+                    "lr": lr, "encoder_bottom_n": encoder_bottom_n, "status": "done",
                     "batch_size": batch_size, "elapsed_s": round(elapsed, 1),
                     "eval_wer": summary.get("eval_wer"),
                     "baseline_dev_loss": summary.get("baseline_dev_loss"),
@@ -486,7 +593,7 @@ def main():
             append_log(cfg, {
                 "run_id": rid, "model": model, "variant": variant,
                 "train_minutes": minutes, "seed": seed, "replay_ratio": replay_ratio,
-                "lr": lr, "status": "failed",
+                "lr": lr, "encoder_bottom_n": encoder_bottom_n, "status": "failed",
                 "batch_size": batch_size, "elapsed_s": round(elapsed, 1),
                 "returncode": code, "log_file": str(log_file), "ts": time.time(),
             })

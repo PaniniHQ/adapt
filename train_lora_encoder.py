@@ -54,9 +54,12 @@ def main(argv=None):
         choices=ext.VARIANTS,
         default="decoder",
         help="which self-attention sites to LoRA-adapt: 'decoder' (shipped "
-        "recipe), 'decoder_encoder' (decoder + full encoder), or "
+        "recipe), 'decoder_encoder' (decoder + full encoder), "
         "'encoder_bottom' (only the bottom --encoder-bottom-n encoder "
-        "layers, decoder untouched -- the Euphonia-style arm)",
+        "layers, decoder untouched -- the Euphonia-style arm), 'full' "
+        "(no LoRA at all -- every model parameter trainable), or "
+        "'encoder_bottom_full' (full-rank, not LoRA-restricted, fine-tuning "
+        "of just the bottom --encoder-bottom-n encoder layers)",
     )
     parser.add_argument(
         "--encoder-bottom-n",
@@ -103,6 +106,8 @@ def main(argv=None):
     train_mod.adapter_state = ext.adapter_state
     train_mod.load_adapter_state = ext.load_adapter_state
     train_mod.merge_and_restore = ext.merge_and_restore
+    train_mod.freeze_backbone = ext.freeze_backbone
+    train_mod.adapter_parameters = ext.adapter_parameters
 
     tag = args.variant
     if args.variant == "encoder_bottom":

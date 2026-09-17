@@ -54,6 +54,21 @@ case "$cmd" in
         rsync -az --info=progress2 -e "ssh $SSH_OPTS" \
             "$REMOTE:$REMOTE_DIR/lora_runs/sweep/" lora_runs/sweep/ || true
         ;;
+    pull-voice)
+        # voice-vs-domain isolation experiment (run_sweep.py --experiment
+        # voice_lora/voice_full + eval_voice_vs_domain.py). Only the small
+        # logs/results/plots come back -- eval runs remote-side against the
+        # checkpoints before they're ever transferred, so the (larger)
+        # lora_runs/voice_lora, voice_full dirs stay on the remote box and
+        # get destroyed with the instance.
+        mkdir -p experiments/results
+        for f in voice_lora_log.jsonl voice_full_log.jsonl voice_bottom_full_log.jsonl \
+                 eval_voice_vs_domain.json \
+                 plot_voice_lora.png plot_voice_full.png plot_voice_bottom_full.png; do
+            rsync -az --info=progress2 -e "ssh $SSH_OPTS" \
+                "$REMOTE:$REMOTE_DIR/experiments/results/$f" "experiments/results/$f" || true
+        done
+        ;;
     pull-agent-instructions)
         # experiments/run_agent_instructions.py's results log + tuned
         # adapters (summary.json + adapter.safetensors per run; the
@@ -67,7 +82,7 @@ case "$cmd" in
             "$REMOTE:$REMOTE_DIR/lora_runs/agent_instructions/" lora_runs/agent_instructions/ || true
         ;;
     *)
-        echo "usage: VAST_HOST=... VAST_PORT=... $0 {push|pull|pull-agent-instructions}" >&2
+        echo "usage: VAST_HOST=... VAST_PORT=... $0 {push|pull|pull-agent-instructions|pull-voice}" >&2
         exit 1
         ;;
 esac
