@@ -57,9 +57,17 @@ def main(argv=None):
         "recipe), 'decoder_encoder' (decoder + full encoder), "
         "'encoder_bottom' (only the bottom --encoder-bottom-n encoder "
         "layers, decoder untouched -- the Euphonia-style arm), 'full' "
-        "(no LoRA at all -- every model parameter trainable), or "
+        "(no LoRA at all -- every model parameter trainable), "
         "'encoder_bottom_full' (full-rank, not LoRA-restricted, fine-tuning "
-        "of just the bottom --encoder-bottom-n encoder layers)",
+        "of just the bottom --encoder-bottom-n encoder layers), "
+        "'encoder_full_decoder_lora' (same full-rank bottom "
+        "--encoder-bottom-n encoder layers as 'encoder_bottom_full', plus a "
+        "LoRA decoder self-attention adapter instead of leaving the decoder "
+        "frozen), 'cross_full' (full-rank fine-tuning of decoder "
+        "cross-attention only, every layer, decoder self-attention and the "
+        "encoder untouched), or 'encoder_full_cross_full' "
+        "('encoder_bottom_full' + 'cross_full' together -- decoder "
+        "self-attention still frozen)",
     )
     parser.add_argument(
         "--encoder-bottom-n",

@@ -41,6 +41,25 @@ to encoder self-attention q/k/v too, under three selectable ``variant``s:
   giving those few layers real full-rank capacity instead of a rank-8
   bottleneck -- worth trying since tiny's LoRA ceiling (~36% best case)
   looked capacity-limited, not recipe-limited.
+- "cross_full": full-rank fine-tuning of decoder cross-attention
+  (``encoder_attn`` -- the audio->text bridge) only, every decoder layer,
+  decoder self-attention and everything else left frozen. Never touched by
+  any earlier variant here: "decoder"/"decoder_encoder" only ever wrapped
+  self-attention q/k/v (this module's own docstring above notes cross-
+  attention is "the expensive site"), and "encoder_bottom_full" leaves the
+  decoder untouched entirely. Round 3 of the voice-vs-domain isolation
+  experiment (experiments/README.md) exists to test cross-attention
+  directly, on the theory that it -- not decoder self-attention -- is the
+  site that would let the decoder make better use of an already voice-tuned
+  encoder's output.
+- "encoder_full_cross_full": "encoder_bottom_full" (full-rank bottom
+  ``encoder_bottom_n`` encoder layers) plus "cross_full" (full-rank decoder
+  cross-attention) together -- decoder self-attention still frozen. The
+  main round-3 hypothesis: encoder-only full-rank tuning already beat every
+  LoRA variant (see "encoder_bottom_full" above), but a small LoRA decoder
+  self-attention adapter added on top of it measured no further gain
+  (encoder_full_decoder_lora, round 2) -- this tries the other decoder site
+  instead of giving up on the decoder side entirely.
 
 Not meant to be imported by moonshine_voice itself -- see
 train_lora_encoder.py for how this gets spliced into the packaged training
@@ -59,9 +78,20 @@ from moonshine_voice.lora.adapter import (  # noqa: F401 -- re-exported for call
     freeze_backbone as _base_freeze_backbone,
 )
 
-VARIANTS = ("decoder", "decoder_encoder", "encoder_bottom", "full", "encoder_bottom_full")
+VARIANTS = (
+    "decoder", "decoder_encoder", "encoder_bottom", "full", "encoder_bottom_full",
+    "encoder_full_decoder_lora", "cross_full", "encoder_full_cross_full",
+)
 _FULL_KEY = "full"
 _LAYERS_KEY = "layers"
+_CROSS_KEY = "cross_layers"
+# {sites key -> adapter_state()/checkpoint key prefix} for every full-rank
+# "layer group" this module supports -- as opposed to _FULL_KEY (whole
+# model) or a LoRA tuple key (("module", layer_idx) -> [q,k,v LoRALinear]).
+# _LAYERS_KEY's "layer." prefix is unchanged from before _CROSS_KEY existed,
+# so already-saved encoder_bottom_full/encoder_full_decoder_lora checkpoints
+# stay loadable as-is.
+_LAYER_GROUP_PREFIXES = {_LAYERS_KEY: "layer.", _CROSS_KEY: "cross."}
 
 
 def _add_lora_to_module(model, module_name, rank, alpha, gen, layer_indices=None):
@@ -116,8 +146,37 @@ def add_lora(model, rank=8, alpha=None, seed=0, variant="decoder", encoder_botto
         n_layers = len(model.model.encoder.layers)
         bottom = range(min(encoder_bottom_n, n_layers))
         return {_LAYERS_KEY: {i: model.model.encoder.layers[i] for i in bottom}}
+    if variant == "cross_full":
+        return {_CROSS_KEY: {i: layer.encoder_attn for i, layer in enumerate(model.model.decoder.layers)}}
+    if variant == "encoder_full_cross_full":
+        n_layers = len(model.model.encoder.layers)
+        bottom = range(min(encoder_bottom_n, n_layers))
+        return {
+            _LAYERS_KEY: {i: model.model.encoder.layers[i] for i in bottom},
+            _CROSS_KEY: {i: layer.encoder_attn for i, layer in enumerate(model.model.decoder.layers)},
+        }
     alpha = float(rank if alpha is None else alpha)
     gen = torch.Generator(device="cpu").manual_seed(seed)
+    if variant == "encoder_full_decoder_lora":
+        # The round-1 finding this exists to test: encoder_bottom_full at
+        # full depth (--encoder-bottom-n = every encoder layer) beat every
+        # LoRA-only variant, suggesting tiny's ceiling there was LoRA-rank
+        # capacity, not model capacity -- but that arm leaves the decoder
+        # completely frozen. This combines the two: full-rank (not
+        # LoRA-restricted) fine-tuning of the bottom encoder_bottom_n
+        # encoder layers, same site "encoder_bottom_full" touches, plus a
+        # LoRA decoder adapter (same site the "decoder" variant touches) so
+        # the language-model side isn't left out entirely. A small, rank-8
+        # bounded decoder addition is a much smaller "destructible surface"
+        # than the "full" (whole-model) variant that diverged, so this
+        # shouldn't reintroduce that failure mode.
+        n_layers = len(model.model.encoder.layers)
+        bottom = range(min(encoder_bottom_n, n_layers))
+        sites = {_LAYERS_KEY: {i: model.model.encoder.layers[i] for i in bottom}}
+        sites.update(
+            {("decoder", i): g for i, g in _add_lora_to_module(model, "decoder", rank, alpha, gen).items()}
+        )
+        return sites
     sites = {}
     if variant in ("decoder", "decoder_encoder"):
         sites.update(
@@ -141,17 +200,30 @@ def add_lora(model, rank=8, alpha=None, seed=0, variant="decoder", encoder_botto
     return sites
 
 
+def _lora_items(sites):
+    """The ("module", layer_idx) -> [q, k, v LoRALinear] entries of ``sites``,
+    excluding the "full"/layer-group sentinel keys -- so callers can handle a
+    dict that mixes a full-rank layer group with LoRA entries, as
+    "encoder_full_decoder_lora" does (full-rank encoder + decoder LoRA)."""
+    return {k: v for k, v in sites.items() if isinstance(k, tuple)}
+
+
+def _layer_groups(sites):
+    """The present full-rank layer groups of ``sites`` as [(prefix, {layer_idx:
+    module}), ...] -- zero, one, or (for "encoder_full_cross_full") two of
+    them can coexist in one sites dict alongside LoRA entries."""
+    return [(prefix, sites[key]) for key, prefix in _LAYER_GROUP_PREFIXES.items() if key in sites]
+
+
 def adapter_state(sites):
     if _FULL_KEY in sites:
         return {k: v.detach().cpu().clone() for k, v in sites[_FULL_KEY].state_dict().items()}
-    if _LAYERS_KEY in sites:
-        state = {}
-        for i, layer in sites[_LAYERS_KEY].items():
-            for k, v in layer.state_dict().items():
-                state[f"layer.{i}.{k}"] = v.detach().cpu().clone()
-        return state
     state = {}
-    for (module, i), group in sites.items():
+    for prefix, layers in _layer_groups(sites):
+        for i, layer in layers.items():
+            for k, v in layer.state_dict().items():
+                state[f"{prefix}{i}.{k}"] = v.detach().cpu().clone()
+    for (module, i), group in _lora_items(sites).items():
         state[f"{module}.{i}.down"] = group[0].down.weight.detach().cpu().clone()
         for role, m in zip(QKV, group):
             state[f"{module}.{i}.{role}.up"] = m.up.weight.detach().cpu().clone()
@@ -162,14 +234,13 @@ def load_adapter_state(sites, state, device):
     if _FULL_KEY in sites:
         sites[_FULL_KEY].load_state_dict({k: v.to(device) for k, v in state.items()})
         return
-    if _LAYERS_KEY in sites:
-        for i, layer in sites[_LAYERS_KEY].items():
-            prefix = f"layer.{i}."
-            sub = {k[len(prefix):]: v.to(device) for k, v in state.items() if k.startswith(prefix)}
+    for prefix, layers in _layer_groups(sites):
+        for i, layer in layers.items():
+            p = f"{prefix}{i}."
+            sub = {k[len(p):]: v.to(device) for k, v in state.items() if k.startswith(p)}
             layer.load_state_dict(sub)
-        return
     with torch.no_grad():
-        for (module, i), group in sites.items():
+        for (module, i), group in _lora_items(sites).items():
             group[0].down.weight.copy_(state[f"{module}.{i}.down"].to(device))
             for role, m in zip(QKV, group):
                 m.up.weight.copy_(state[f"{module}.{i}.{role}.up"].to(device))
@@ -179,12 +250,15 @@ def merge_and_restore(model, sites):
     """Fold the side paths in and put the plain nn.Linear back -- same
     contract as the packaged version, generalized over module name.
 
-    No-op for "full"/"encoder_bottom_full": there's no side path to fold,
-    the model's architecture was never touched.
+    No-op for "full": there's no side path to fold, the model's architecture
+    was never touched. "encoder_bottom_full"/"encoder_full_decoder_lora"
+    have no encoder side path either (full-rank, not LoRA), but still need
+    to fold any LoRA entries (e.g. the decoder LoRA in
+    "encoder_full_decoder_lora").
     """
-    if _FULL_KEY in sites or _LAYERS_KEY in sites:
+    if _FULL_KEY in sites:
         return
-    for (module, i), group in sites.items():
+    for (module, i), group in _lora_items(sites).items():
         attn = getattr(model.model, module).layers[i].self_attn
         for role, m in zip(QKV, group):
             m.merge_()
@@ -206,14 +280,24 @@ def freeze_backbone(model, sites):
         for param in sites[_FULL_KEY].parameters():
             param.requires_grad_(True)
         return sum(p.numel() for p in sites[_FULL_KEY].parameters() if p.requires_grad)
-    if _LAYERS_KEY in sites:
+    layer_groups = _layer_groups(sites)
+    if layer_groups:
         for param in model.parameters():
             param.requires_grad_(False)
         count = 0
-        for layer in sites[_LAYERS_KEY].values():
-            for param in layer.parameters():
-                param.requires_grad_(True)
-                count += param.numel()
+        for _, layers in layer_groups:
+            for layer in layers.values():
+                for param in layer.parameters():
+                    param.requires_grad_(True)
+                    count += param.numel()
+        # any LoRA entries mixed in (e.g. "encoder_full_decoder_lora"'s
+        # decoder LoRA) -- enable them directly rather than routing through
+        # _base_freeze_backbone, which would re-freeze the whole model
+        # (including the full-rank layers just unfrozen above) before
+        # re-enabling only its own sites.
+        for param in _base_adapter_parameters(_lora_items(sites)):
+            param.requires_grad_(True)
+            count += param.numel()
         return count
     return _base_freeze_backbone(model, sites)
 
@@ -227,8 +311,11 @@ def adapter_parameters(sites):
     if _FULL_KEY in sites:
         yield from sites[_FULL_KEY].parameters()
         return
-    if _LAYERS_KEY in sites:
-        for layer in sites[_LAYERS_KEY].values():
-            yield from layer.parameters()
+    layer_groups = _layer_groups(sites)
+    if layer_groups:
+        for _, layers in layer_groups:
+            for layer in layers.values():
+                yield from layer.parameters()
+        yield from _base_adapter_parameters(_lora_items(sites))
         return
     yield from _base_adapter_parameters(sites)

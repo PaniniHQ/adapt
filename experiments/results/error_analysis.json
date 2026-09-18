@@ -1,0 +1,2162 @@
+{
+  "base-mixed": {
+    "n_utterances": 109,
+    "wer": 42.1152030217186,
+    "substitutions": 331,
+    "deletions": 78,
+    "insertions": 37,
+    "hits": 650,
+    "near_substitutions": 81,
+    "far_substitutions": 250,
+    "top_near_substitutions": [
+      {
+        "ref": "crowded",
+        "hyp": "covered",
+        "count": 1
+      },
+      {
+        "ref": "terrible",
+        "hyp": "table",
+        "count": 1
+      },
+      {
+        "ref": "did",
+        "hyp": "jedi",
+        "count": 1
+      },
+      {
+        "ref": "match",
+        "hyp": "master",
+        "count": 1
+      },
+      {
+        "ref": "front",
+        "hyp": "friend",
+        "count": 1
+      },
+      {
+        "ref": "me",
+        "hyp": "mu",
+        "count": 1
+      },
+      {
+        "ref": "file",
+        "hyp": "fire",
+        "count": 1
+      },
+      {
+        "ref": "back",
+        "hyp": "wack",
+        "count": 1
+      },
+      {
+        "ref": "movie",
+        "hyp": "moveative",
+        "count": 1
+      },
+      {
+        "ref": "fi",
+        "hyp": "of",
+        "count": 1
+      },
+      {
+        "ref": "order",
+        "hyp": "journey",
+        "count": 1
+      },
+      {
+        "ref": "the",
+        "hyp": "he",
+        "count": 1
+      },
+      {
+        "ref": "auto",
+        "hyp": "also",
+        "count": 1
+      },
+      {
+        "ref": "took",
+        "hyp": "to",
+        "count": 1
+      },
+      {
+        "ref": "the",
+        "hyp": "them",
+        "count": 1
+      }
+    ],
+    "top_far_substitutions": [
+      {
+        "ref": "the",
+        "hyp": "a",
+        "count": 4
+      },
+      {
+        "ref": "us",
+        "hyp": "has",
+        "count": 2
+      },
+      {
+        "ref": "i",
+        "hyp": "a",
+        "count": 2
+      },
+      {
+        "ref": "you",
+        "hyp": "he",
+        "count": 2
+      },
+      {
+        "ref": "it",
+        "hyp": "just",
+        "count": 1
+      },
+      {
+        "ref": "way",
+        "hyp": "behalf",
+        "count": 1
+      },
+      {
+        "ref": "highway",
+        "hyp": "island",
+        "count": 1
+      },
+      {
+        "ref": "you",
+        "hyp": "was",
+        "count": 1
+      },
+      {
+        "ref": "door",
+        "hyp": "though",
+        "count": 1
+      },
+      {
+        "ref": "quite",
+        "hyp": "pretty",
+        "count": 1
+      },
+      {
+        "ref": "this",
+        "hyp": "to",
+        "count": 1
+      },
+      {
+        "ref": "week",
+        "hyp": "speak",
+        "count": 1
+      },
+      {
+        "ref": "send",
+        "hyp": "say",
+        "count": 1
+      },
+      {
+        "ref": "that",
+        "hyp": "l",
+        "count": 1
+      },
+      {
+        "ref": "when",
+        "hyp": "will",
+        "count": 1
+      }
+    ],
+    "top_deletions": [
+      {
+        "word": "the",
+        "count": 4
+      },
+      {
+        "word": "that",
+        "count": 3
+      },
+      {
+        "word": "my",
+        "count": 3
+      },
+      {
+        "word": "was",
+        "count": 2
+      },
+      {
+        "word": "at",
+        "count": 2
+      },
+      {
+        "word": "have",
+        "count": 2
+      },
+      {
+        "word": "to",
+        "count": 2
+      },
+      {
+        "word": "is",
+        "count": 2
+      },
+      {
+        "word": "home",
+        "count": 1
+      },
+      {
+        "word": "watch",
+        "count": 1
+      },
+      {
+        "word": "will",
+        "count": 1
+      },
+      {
+        "word": "on",
+        "count": 1
+      },
+      {
+        "word": "expect",
+        "count": 1
+      },
+      {
+        "word": "be",
+        "count": 1
+      },
+      {
+        "word": "good",
+        "count": 1
+      }
+    ],
+    "top_insertions": [
+      {
+        "word": "to",
+        "count": 4
+      },
+      {
+        "word": "a",
+        "count": 2
+      },
+      {
+        "word": "he",
+        "count": 2
+      },
+      {
+        "word": "and",
+        "count": 2
+      },
+      {
+        "word": "is",
+        "count": 2
+      },
+      {
+        "word": "of",
+        "count": 2
+      },
+      {
+        "word": "good",
+        "count": 1
+      },
+      {
+        "word": "it",
+        "count": 1
+      },
+      {
+        "word": "when",
+        "count": 1
+      },
+      {
+        "word": "am",
+        "count": 1
+      },
+      {
+        "word": "such",
+        "count": 1
+      },
+      {
+        "word": "mind",
+        "count": 1
+      },
+      {
+        "word": "going",
+        "count": 1
+      },
+      {
+        "word": "could",
+        "count": 1
+      },
+      {
+        "word": "tell",
+        "count": 1
+      }
+    ],
+    "chronic_misses": [
+      {
+        "word": "at",
+        "occurrences": 5
+      },
+      {
+        "word": "highway",
+        "occurrences": 2
+      },
+      {
+        "word": "front",
+        "occurrences": 2
+      },
+      {
+        "word": "good",
+        "occurrences": 2
+      },
+      {
+        "word": "wi",
+        "occurrences": 2
+      },
+      {
+        "word": "fi",
+        "occurrences": 2
+      },
+      {
+        "word": "order",
+        "occurrences": 2
+      },
+      {
+        "word": "umbrella",
+        "occurrences": 2
+      },
+      {
+        "word": "near",
+        "occurrences": 2
+      },
+      {
+        "word": "turn",
+        "occurrences": 2
+      },
+      {
+        "word": "down",
+        "occurrences": 2
+      },
+      {
+        "word": "meet",
+        "occurrences": 2
+      },
+      {
+        "word": "over",
+        "occurrences": 2
+      },
+      {
+        "word": "our",
+        "occurrences": 2
+      },
+      {
+        "word": "across",
+        "occurrences": 2
+      },
+      {
+        "word": "pricing",
+        "occurrences": 2
+      },
+      {
+        "word": "time",
+        "occurrences": 2
+      }
+    ],
+    "hyps": [
+      "Hey, how was your day today?",
+      "I just got back from the market, just so covered.",
+      "Can you pick up some milk on your behalf?",
+      "I think we should leave a bit earlier tomorrow.",
+      "The traffic on the island absolutely table this morning.",
+      "Let's grab a cup of chai before the meeting starts.",
+      "Jedi was the cricket master last night.",
+      "My phone battery is almost dead, I need to charge it.",
+      "I'm not sure if I locked a friend though.",
+      "The weather has been pretty pleasant to speak.",
+      "Can you say \"Mu'l'fire, will you be a good chance?\"",
+      "I call it \"wack in five minutes\" and \"one another line\".",
+      "We should plan a trip to the hills this summer.",
+      "Always clear index with the moveative attacker.",
+      "It's a vacuum of tea for you when it keeps disconnecting.",
+      "His autumn journey of tonight, I don't feel like cooking.",
+      "I am making a dilemma.",
+      "He also travelled to the completely different route.",
+      "Please don't forget to bring them better, it might change.",
+      "Having meaning to fix that little tap per week.",
+      "Can you help me move this table to the other room?",
+      "I just finished reading a reading Preston book.",
+      "Expelt the bill, he will easily admit.",
+      "My cousin is vesting from manual next weekend.",
+      "The new tephanema house has a amazing photography.",
+      "I think a renewment driving lessons this month.",
+      "Could be strewn on the volume a little.",
+      "We ran out of vegetables, I could grab some more.",
+      "I'm trying to condominious to cut these tastes.",
+      "Liquids have their exams starting from next Monday.",
+      "I forgot to remember the art of his name.",
+      "It's been a regular place around six.",
+      "I greatly felt without the construction noise.",
+      "He would rather be a strength of a non-profit.",
+      "An interfinished just report before the end of the day.",
+      "The ball went out for almost two hours yesterday.",
+      "There is a medical plumber in this area.",
+      "I'm thinking of such a mind, dark man, prior to.",
+      "We should catch up about the weekend, it's been hard.",
+      "The left-hander building is under maintenance again.",
+      "A refugee or general friend's place last night.",
+      "He has been forgetting what were the plans before we leave.",
+      "A really need to have her, it's going to be wrong.",
+      "The bus was later game. I almost missed my train.",
+      "Couldn't you tell him about Chick the address before he got up?",
+      "I started going for a walk every morning.",
+      "Tendons speak here as a good starter there.",
+      "We need to wait to a space for the entire week.",
+      "I'm learning to cook a few new recipes this month.",
+      "This is mind-bitter pay-eller, Christopher.",
+      "Timurish did not come into the morning afternoon.",
+      "I think they were like my key inside the car.",
+      "The parting air the mall is always full and weak hands.",
+      "He is all of himself's next for the movie tonight.",
+      "I will give you a remark at line next week.",
+      "Greer took care of these bags of stress.",
+      "Lillimusa having a small category will see me.",
+      "Individual laptop service is overeating.",
+      "We should book the train ticket soon before prices go up.",
+      "It is realised for going to the factory or evening.",
+      "The finance means to present a brand of project in Parliament today.",
+      "Heavy and fall has been picked to record seven coastal districts this week.",
+      "The stock market opened higher after cost-level trend.",
+      "Authorities have announced new margins for Rope Safety and City.",
+      "The student government lasted in his team for small businesses.",
+      "Scientists have discovered a new species of fish in the region.",
+      "The credit board can form the schedule for the workcoming series.",
+      "Anymore to line in expected to be operational by next year.",
+      "This entelment kept interest rates unchanged this quarter.",
+      "Former civil region of protesting alleges a new press of policy.",
+      "The health Ministry issued an advisory arid of the monsoon season.",
+      "Everybody's having a use of stictifying spots in the signal jumper.",
+      "The company reported a significant rise in quality profits.",
+      "Local authorities are working to improve the water supply system.",
+      "A major high-project was inaugurated by the Chief Minister.",
+      "The University announced new admission dates for the Communist Assumption.",
+      "A quarterly was in the capital version of the weekend.",
+      "The airport authority introduced new security measures for passengers.",
+      "Several schools announced a holiday to render high ratings.",
+      "The technology sector saw major investments this year.",
+      "A new startup policy was in need as a podium in the international.",
+      "The label is pianised, additional famous for the first decision.",
+      "Officials confirmed that the British Empire will begin next month.",
+      "The court delivered its work on the long-pending history.",
+      "A cultural festival is being organized in the city of the Speakamp.",
+      "The power department announced she will meet as a civilian.",
+      "Researchers are studying the impact of climate change in local farming.",
+      "The city corporation launched a cleanliness driver cross-polymorphs.",
+      "Annie Hospital being was inaugurated during his birth capacity.",
+      "The telecom developer proposed new rules for internet prices.",
+      "What ends is the next in relief from the station?",
+      "Her first the nearest hospital from here.",
+      "Do you know if the shop is open on Sundays?",
+      "Where did he keep the spare keys?",
+      "What should I get for dinner tonight?",
+      "How long will it take to reach the airport?",
+      "We should do usually take the office.",
+      "Do you have any plans for the long weekend?",
+      "Worst of possible for the right office by fire.",
+      "How was the taxi cost from the report?",
+      "Can you give me a couple of sapworks?",
+      "What actually we need tomorrow morning?",
+      "You remove a reptica.",
+      "How many people are joining us forever?",
+      "Was the best way to get to the old city from here?",
+      "He still left after the second single and continued straight.",
+      "Add two spoons of sugar and mix it well.",
+      "Such of the main power before he started repair.",
+      "Philip the Form and Sir Mickick had different discs."
+    ],
+    "refs": [
+      "Hey, how was your day today?",
+      "I just got back from the market, it was so crowded.",
+      "Can you pick up some milk on your way home?",
+      "I think we should leave a bit earlier tomorrow.",
+      "The traffic on the highway was absolutely terrible this morning.",
+      "Let's grab a cup of chai before the meeting starts.",
+      "Did you watch the cricket match last night?",
+      "My phone battery is almost dead, I need to charge it.",
+      "I'm not sure if I locked the front door.",
+      "The weather has been quite pleasant this week.",
+      "Can you send me that file when you get a chance?",
+      "I'll call you back in five minutes, I'm on another line.",
+      "We should plan a trip to the hills this summer.",
+      "Honestly, I didn't expect the movie to be that good.",
+      "Is the Wi-Fi working for you? Mine keeps disconnecting.",
+      "Let's order biryani tonight, I don't feel like cooking.",
+      "I have a meeting at eleven, can we talk after that?",
+      "The auto driver took a completely different route.",
+      "Please don't forget to bring the umbrella, it might rain.",
+      "I've been meaning to fix that leaking tap for weeks.",
+      "Can you help me move this table to the other room?",
+      "I just finished reading a really interesting book.",
+      "Let's split the bill, it'll be easier that way.",
+      "My cousin is visiting from Bangalore next weekend.",
+      "The new cafe near my house has amazing filter coffee.",
+      "I need to renew my driving licence this month.",
+      "Could you please turn down the volume a little?",
+      "We ran out of vegetables, I'll go grab some now.",
+      "I'm trying to cut down on sugar these days.",
+      "The kids have their exams starting from next Monday.",
+      "I forgot my umbrella at the office again.",
+      "Let's meet at the usual place around six.",
+      "I couldn't sleep well because of the construction noise.",
+      "Have you tried the new restaurant that opened downtown?",
+      "I need to finish this report before the end of the day.",
+      "The power went out for almost two hours yesterday.",
+      "Can you recommend a good plumber in this area?",
+      "I'm thinking of switching my broadband provider.",
+      "We should catch up over the weekend, it's been a while.",
+      "The lift in our building is under maintenance again.",
+      "I left my charger at a friend's place last night.",
+      "Let's not forget to water the plants before we leave.",
+      "I really need a haircut, it's grown too long.",
+      "The bus was late again, I almost missed my train.",
+      "Can you double check the address before we head out?",
+      "I've started going for a walk every morning.",
+      "The internet speed here is a bit slow today.",
+      "We need to buy groceries for the entire week.",
+      "I'm learning to cook a few new recipes this month.",
+      "Please remind me to pay the electricity bill.",
+      "Can we reschedule our call to tomorrow afternoon?",
+      "I think I left my keys inside the car.",
+      "The parking near the mall is always full on weekends.",
+      "Let's order some snacks for the movie tonight.",
+      "I'm a bit worried about the deadline next week.",
+      "Could you help me carry these bags upstairs?",
+      "The neighbours are having a small get-together this evening.",
+      "I need to get my laptop serviced, it's overheating.",
+      "We should book the train tickets soon before prices go up.",
+      "I just realised I forgot to reply to that email.",
+      "The finance minister presented the annual budget in parliament today.",
+      "Heavy rainfall has been predicted across several coastal districts this week.",
+      "The stock market opened higher after a positive global trend.",
+      "Authorities have announced new guidelines for road safety in the city.",
+      "The state government launched a new scheme for small businesses.",
+      "Scientists have discovered a new species of fish in the region.",
+      "The cricket board confirmed the schedule for the upcoming series.",
+      "A new metro line is expected to be operational by next year.",
+      "The central bank kept interest rates unchanged this quarter.",
+      "Farmers in the region are protesting against the new pricing policy.",
+      "The health ministry issued an advisory ahead of the monsoon season.",
+      "Traffic police have introduced stricter fines for signal jumping.",
+      "The company reported a significant rise in quarterly profits.",
+      "Local authorities are working to improve the water supply system.",
+      "A major highway project was inaugurated by the chief minister.",
+      "The university announced new admission dates for the coming session.",
+      "Air quality levels in the capital worsened over the weekend.",
+      "The airport authority introduced new security measures for passengers.",
+      "Several schools announced a holiday due to the heavy rains.",
+      "The technology sector saw major investments this year.",
+      "A new startup policy was unveiled to support young entrepreneurs.",
+      "The railway ministry announced additional trains for the festive season.",
+      "Officials confirmed that the bridge repair work will begin next month.",
+      "The court delivered its verdict on the long-pending case today.",
+      "A cultural festival is being organised in the city this weekend.",
+      "The power department announced scheduled maintenance in several areas.",
+      "Researchers are studying the impact of climate change on local farming.",
+      "The city corporation launched a cleanliness drive across all wards.",
+      "A new hospital wing was inaugurated to increase bed capacity.",
+      "The telecom regulator proposed new rules for internet pricing.",
+      "What time does the next train leave from the station?",
+      "How far is the nearest hospital from here?",
+      "Do you know if the shop is open on Sundays?",
+      "Where did you keep the spare keys?",
+      "What should I get for dinner tonight?",
+      "How long will it take to reach the airport?",
+      "Which route do you usually take to the office?",
+      "Do you have any plans for the long weekend?",
+      "What's the password for the office Wi-Fi?",
+      "How much did the taxi cost from the airport?",
+      "Can you tell me how this app works?",
+      "What time should we meet tomorrow morning?",
+      "Do you remember where we parked the car?",
+      "How many people are joining us for dinner?",
+      "What's the best way to get to the old city from here?",
+      "Please turn left after the second signal and continue straight.",
+      "Add two spoons of sugar and mix it well.",
+      "Switch off the main power before you start the repair.",
+      "Fill out the form and submit it at the front desk."
+    ]
+  },
+  "base-agent_instructions_5min": {
+    "n_utterances": 100,
+    "wer": 20.911214953271028,
+    "substitutions": 132,
+    "deletions": 16,
+    "insertions": 31,
+    "hits": 708,
+    "near_substitutions": 69,
+    "far_substitutions": 63,
+    "top_near_substitutions": [
+      {
+        "ref": "my",
+        "hyp": "may",
+        "count": 2
+      },
+      {
+        "ref": "rti",
+        "hyp": "rta",
+        "count": 2
+      },
+      {
+        "ref": "id",
+        "hyp": "idea",
+        "count": 2
+      },
+      {
+        "ref": "make",
+        "hyp": "mega",
+        "count": 2
+      },
+      {
+        "ref": "dev",
+        "hyp": "deaf",
+        "count": 2
+      },
+      {
+        "ref": "makes",
+        "hyp": "make",
+        "count": 1
+      },
+      {
+        "ref": "rewrites",
+        "hyp": "redirects",
+        "count": 1
+      },
+      {
+        "ref": "tv",
+        "hyp": "to",
+        "count": 1
+      },
+      {
+        "ref": "simulator",
+        "hyp": "simulate",
+        "count": 1
+      },
+      {
+        "ref": "make",
+        "hyp": "meet",
+        "count": 1
+      },
+      {
+        "ref": "issue",
+        "hyp": "she",
+        "count": 1
+      },
+      {
+        "ref": "evtest",
+        "hyp": "est",
+        "count": 1
+      },
+      {
+        "ref": "in",
+        "hyp": "it",
+        "count": 1
+      },
+      {
+        "ref": "repo",
+        "hyp": "report",
+        "count": 1
+      },
+      {
+        "ref": "google",
+        "hyp": "goal",
+        "count": 1
+      }
+    ],
+    "top_far_substitutions": [
+      {
+        "ref": "db",
+        "hyp": "bbb",
+        "count": 1
+      },
+      {
+        "ref": "android",
+        "hyp": "not",
+        "count": 1
+      },
+      {
+        "ref": "while",
+        "hyp": "by",
+        "count": 1
+      },
+      {
+        "ref": "one",
+        "hyp": "now",
+        "count": 1
+      },
+      {
+        "ref": "enter",
+        "hyp": "india",
+        "count": 1
+      },
+      {
+        "ref": "id",
+        "hyp": "t",
+        "count": 1
+      },
+      {
+        "ref": "fdroid",
+        "hyp": "apprai",
+        "count": 1
+      },
+      {
+        "ref": "a",
+        "hyp": "us",
+        "count": 1
+      },
+      {
+        "ref": "server",
+        "hyp": "our",
+        "count": 1
+      },
+      {
+        "ref": "gpt",
+        "hyp": "bt",
+        "count": 1
+      },
+      {
+        "ref": "want",
+        "hyp": "would",
+        "count": 1
+      },
+      {
+        "ref": "order",
+        "hyp": "audit",
+        "count": 1
+      },
+      {
+        "ref": "autocomplete",
+        "hyp": "config",
+        "count": 1
+      },
+      {
+        "ref": "ner",
+        "hyp": "any",
+        "count": 1
+      },
+      {
+        "ref": "fdroid",
+        "hyp": "abstract",
+        "count": 1
+      }
+    ],
+    "top_deletions": [
+      {
+        "word": "it",
+        "count": 2
+      },
+      {
+        "word": "is",
+        "count": 2
+      },
+      {
+        "word": "type",
+        "count": 1
+      },
+      {
+        "word": "to",
+        "count": 1
+      },
+      {
+        "word": "wrong",
+        "count": 1
+      },
+      {
+        "word": "no",
+        "count": 1
+      },
+      {
+        "word": "a",
+        "count": 1
+      },
+      {
+        "word": "tool",
+        "count": 1
+      },
+      {
+        "word": "an",
+        "count": 1
+      },
+      {
+        "word": "now",
+        "count": 1
+      },
+      {
+        "word": "one",
+        "count": 1
+      },
+      {
+        "word": "showing",
+        "count": 1
+      },
+      {
+        "word": "0",
+        "count": 1
+      },
+      {
+        "word": "see",
+        "count": 1
+      }
+    ],
+    "top_insertions": [
+      {
+        "word": "a",
+        "count": 4
+      },
+      {
+        "word": "and",
+        "count": 2
+      },
+      {
+        "word": "he",
+        "count": 2
+      },
+      {
+        "word": "the",
+        "count": 1
+      },
+      {
+        "word": "but",
+        "count": 1
+      },
+      {
+        "word": "e",
+        "count": 1
+      },
+      {
+        "word": "wit",
+        "count": 1
+      },
+      {
+        "word": "i",
+        "count": 1
+      },
+      {
+        "word": "t",
+        "count": 1
+      },
+      {
+        "word": "auto",
+        "count": 1
+      },
+      {
+        "word": "after",
+        "count": 1
+      },
+      {
+        "word": "use",
+        "count": 1
+      },
+      {
+        "word": "much",
+        "count": 1
+      },
+      {
+        "word": "do",
+        "count": 1
+      },
+      {
+        "word": "keystole",
+        "count": 1
+      }
+    ],
+    "chronic_misses": [
+      {
+        "word": "fdroid",
+        "occurrences": 4
+      },
+      {
+        "word": "ner",
+        "occurrences": 4
+      },
+      {
+        "word": "id",
+        "occurrences": 3
+      },
+      {
+        "word": "enter",
+        "occurrences": 2
+      },
+      {
+        "word": "my",
+        "occurrences": 2
+      },
+      {
+        "word": "wrong",
+        "occurrences": 2
+      },
+      {
+        "word": "parsing",
+        "occurrences": 2
+      },
+      {
+        "word": "dev",
+        "occurrences": 2
+      }
+    ],
+    "hyps": [
+      "This app does it make sense to make it a desktop style app?",
+      "I am doing sync, but nothing is changing.",
+      "Add a button for clearing the BBB.",
+      "Right now adding a new entry basically redirects the file and then reparse the whole thing.",
+      "Four, two, three, nine, nine, one.",
+      "This app, when clicking on any link, is not opening anything on Android TV.",
+      "Okay to skip many, but do.",
+      "And not to simulate that I can try by developing.",
+      "Don't meet changes, just tell.",
+      "There are other variants of this name.",
+      "But now she is that every time I go back, the full profile is reloading.",
+      "In documents form, this is not the case.",
+      "India is not working still.",
+      "Installing e-wit-est",
+      "I create whatever file it may report with whatever unique I-T goal is giving me and let Apprai do a build.",
+      "How can I set this up for periodic check?",
+      "Will it open us our and open the browser automatically when started?",
+      "We work directly with org-mode files here.",
+      "Okay, let's now deploy.",
+      "I also want to use CPU throttling if possible.",
+      "But the verification key is totally different.",
+      "Now lip pretype is missing.",
+      "How to deploy this change?",
+      "Can you use a cheaper BG-T-BT-5 model?",
+      "Nothing else gets shown.",
+      "I am getting random freezes and want to just turn on Intel for a bit.",
+      "Contrahi has fifteen.",
+      "Complaint and Mobile is 9876441323.",
+      "I would add skills here to do things like file complain, RTA etc.",
+      "Can I take this change to a regular branch?",
+      "I dismissed it.",
+      "Audit them in decreasing frequency of use.",
+      "Is it possible to use sheet but don't allow dismissing it until someone presses cancel?",
+      "Why not run it as a system service?",
+      "Acting is eight while acting in opposition is zero.",
+      "Maybe also add a progress bar for it.",
+      "Let me test.",
+      "Let's do auto-config then.",
+      "Also run any artist by downloading that model.",
+      "What to do for this abstract thing now?",
+      "This treatment and removed the extra wrapper.",
+      "Like checking if duplicate exists, anything else?",
+      "This is causing slow load for large fires.",
+      "But is that okay?",
+      "Your RTA application has been transferred.",
+      "After the user recordings are complete, implement an automated evaluation pipeline that runs the benchmark across multiple voice-to-oise systems.",
+      "I also want to add tag for a space.",
+      "Or will it not be okay for after it or generally use the freedom?",
+      "Yes, but not much is.",
+      "So I think it should be full-fidelity, but I am wondering how the lightweight thing will look like when I add a new entry.",
+      "Its definition has contrary.",
+      "Can I manually work to even zero?",
+      "What do you think?",
+      "Think and suggest some.",
+      "Remove the netify things, yes.",
+      "Okay, now a few things.",
+      "Okay, actually I had the inter-key on a different place.",
+      "Again, and the same deploys script.",
+      "Don't make any change, just explain the credal cover the mental never-strong.",
+      "But then making this unique idea public is making the point mute, no?",
+      "I will edit these files outside too, but even now there could be things in org that don't get parsed.",
+      "If not, Mega copy that's close to Olammatool agent, then the injectable one.",
+      "Scrolling to get down gets stuck since there are many horizontal strips.",
+      "So I don't think this is starting thing.",
+      "He did not know the smaller span model and bundle it with the hap.",
+      "Instead of making users to hold this.",
+      "The definition is blurle of molecule.",
+      "None matches may upload Keystole to pick it.",
+      "Yes, do an ad note in Tademe.org.",
+      "How to use it?",
+      "Feed singing and link passing.",
+      "Check PG portal is status.",
+      "Use URLs from test and run them too.",
+      "Finding open dictionary and computer this.",
+      "Kia.",
+      "I built a zoom just tomorrow.",
+      "\u201cI am added, Nukki,\u201d cried No.",
+      "Yes, I think I have installed 32 BitOne.",
+      "Can you explain once again this part?",
+      "Manishwing completion shoot tags and metric values both.",
+      "The tunggins are still not showing up.",
+      "McDaniel passed in all this work in background when he nimbled.",
+      "What a work he is!",
+      "Is this because of the idea?",
+      "Also against Hazero.",
+      "Mega Foss killed at Farley's RTI.",
+      "Keep recursively building on something, man.",
+      "Can you write this in Dowdy?",
+      "Lexi, the number of lines you can display and adjust its structure.",
+      "I wanted to deploy this and deaf. I have this deaf subdomain in a separate directory already.",
+      "I think you are using fresh arises in GD-D-API right?",
+      "For any other correction, I want you to show the context as few words around the span.",
+      "Don't say anywhere, we need to check if things are okay first.",
+      "How to delete branches?",
+      "I had an option to choose some other key in verification.",
+      "And the feature, non-linear, I want normal links, blogs, articles, etc.",
+      "The default selection matches whatever you told that after acting.",
+      "Chick's status of currently open issue.",
+      "I still want the service to work, but it's not working since the first keyboard it picks is a drunk.",
+      "Also, how to get thumbnails?"
+    ],
+    "refs": [
+      "This app, does it makes sense to make it a desktop style app?",
+      "I am doing sync but nothing is changing",
+      "add a button for clearing db.",
+      "Right now adding a new entry basically rewrites the file and then reparse the whole thing.",
+      "423991",
+      "this app when clicking on any link is not opening anything on android tv.",
+      "Okay to skip many, but do",
+      "android tv simulator that i can try while developing?",
+      "Don't make changes, just tell",
+      "there are other variants of this name",
+      "one issue is that every time i go back the full profile is reloading.",
+      "In documents form, this is not the case.",
+      "enter is not working still",
+      "installing evtest",
+      "i create whatever file in my repo with whatever unique id google is giving me and let fdroid do a build.",
+      "how can i set this up for periodic check?",
+      "will it open a server and open the browser automatically when started?",
+      "We work directly with org mode files here.",
+      "okay let's now deploy",
+      "i also want to use cpu throttling if possible.",
+      "But the verification key is totally different.",
+      "now lib free type is missing",
+      "how to deploy this change?",
+      "can you use a cheaper bg gpt5 model ?",
+      "nothing else gets shown.",
+      "i am getting random freezes and want to just run on intel for a bit",
+      "Contrary has 15.",
+      "complaint and mobile is 9876441323",
+      "I want to add skills here to do things like file complaint, RTI, etc.",
+      "Can I take this change to a regular branch?",
+      "i dismissed it",
+      "Order them in decreasing frequency of use.",
+      "is it possible to use sheet but don't allow dismissing it untill someone presses cancel?",
+      "why not run it as a system service?",
+      "acting is 8, while acting in opposition is 0.",
+      "maybe also add a progress bar for it?",
+      "let me test.",
+      "let's do autocomplete then.",
+      "also run NER test by downloading that model.",
+      "what to do for this fdroid thing now",
+      "just rename it and remove the extra wrapper",
+      "like checking if duplicate exists, anything else",
+      "This is causing slow loadup for large files.",
+      "But is that okay?",
+      "Your RTI application has been transferred",
+      "After the user recordings are complete, implement an automated evaluation pipeline that runs the benchmark across multiple voice-to-voice systems.",
+      "I also want to add tag for recipes.",
+      "or will it not be okay for fdroid or generally user freedom?",
+      "yes but not matches.",
+      "So I think it should be full fidelity but I am wondering how the lightweight thing will look like when i add a new entry.",
+      "It's definition has contrary",
+      "can i manually wire to event0?",
+      "What do you think?",
+      "think and suggest some.",
+      "remove the netlify things yes",
+      "okay now few things",
+      "ok actually i had the enter key on a different place",
+      "again run the same deploy script?",
+      "Dont' make any change, just explain the current algorithm and tell me what's wrong",
+      "but then making this unique id public is making the point mute no?",
+      "i will edit these files outside too, but even now there could be things in org that don't get parsed no?",
+      "if not, make a copy that's closed to ollama tool agent than the injectable one",
+      "scrollling to get down gets stuck since there are many horizontal strips.",
+      "so i don't think this is starting thing.",
+      "can you download the smaller span model and bundle it with the app?",
+      "instead of making users do all this.",
+      "The definition is plural of molecule",
+      "none matches my upload key certificate.",
+      "yes, do and add note in readme.org",
+      "how to use it?",
+      "Feed syncing and link parsing",
+      "check pgportal status",
+      "Use URLs from test and run them too.",
+      "Find an open dictionary and compute this.",
+      "clear",
+      "i will resume this tomorrow",
+      "i have added new key, try it now.",
+      "yes i think i have installed 32 bit one.",
+      "can you explain once again this part",
+      "when showing completion, show tags and metric values both.",
+      "the thumbnails are still not showing up.",
+      "Make the NER parsing always work in background when enabled.",
+      "what are worktrees?",
+      "Is this because of the ID",
+      "Also against has 0.",
+      "Make a first skill that files RTI",
+      "Keep recursively building or something man.",
+      "Can you write this in tauri?",
+      "like see the number of lines you can display and adjust, etc.",
+      "i want to deploy this at dev. i have this dev subdomain in a separate directory already.",
+      "I think you are using freshrss greader API right?",
+      "For NER correction, I want you to show the context as few words around the span.",
+      "don's save anywhere, we need to check if things are okay first.",
+      "how to delete branches?",
+      "i had an option to choose some other key in verification.",
+      "Another feature, non-NER, I want normal links, blogs, articles etc.",
+      "The default selection matches whatever you told that fdroid thing?",
+      "check status of currently open issue",
+      "i still want the service to work but it's not working since the first keyboard it picks is wrong.",
+      "also how to get thumbnails?"
+    ]
+  },
+  "tuned-mixed": {
+    "n_utterances": 109,
+    "wer": 35.78847969782814,
+    "substitutions": 287,
+    "deletions": 49,
+    "insertions": 43,
+    "hits": 723,
+    "near_substitutions": 70,
+    "far_substitutions": 217,
+    "top_near_substitutions": [
+      {
+        "ref": "order",
+        "hyp": "ordered",
+        "count": 2
+      },
+      {
+        "ref": "this",
+        "hyp": "the",
+        "count": 2
+      },
+      {
+        "ref": "front",
+        "hyp": "friend",
+        "count": 1
+      },
+      {
+        "ref": "movie",
+        "hyp": "move",
+        "count": 1
+      },
+      {
+        "ref": "the",
+        "hyp": "he",
+        "count": 1
+      },
+      {
+        "ref": "auto",
+        "hyp": "also",
+        "count": 1
+      },
+      {
+        "ref": "took",
+        "hyp": "to",
+        "count": 1
+      },
+      {
+        "ref": "umbrella",
+        "hyp": "bella",
+        "count": 1
+      },
+      {
+        "ref": "for",
+        "hyp": "after",
+        "count": 1
+      },
+      {
+        "ref": "visiting",
+        "hyp": "vesting",
+        "count": 1
+      },
+      {
+        "ref": "license",
+        "hyp": "lessons",
+        "count": 1
+      },
+      {
+        "ref": "down",
+        "hyp": "on",
+        "count": 1
+      },
+      {
+        "ref": "at",
+        "hyp": "a",
+        "count": 1
+      },
+      {
+        "ref": "have",
+        "hyp": "he",
+        "count": 1
+      },
+      {
+        "ref": "you",
+        "hyp": "would",
+        "count": 1
+      }
+    ],
+    "top_far_substitutions": [
+      {
+        "ref": "the",
+        "hyp": "a",
+        "count": 3
+      },
+      {
+        "ref": "let",
+        "hyp": "he",
+        "count": 3
+      },
+      {
+        "ref": "to",
+        "hyp": "a",
+        "count": 3
+      },
+      {
+        "ref": "you",
+        "hyp": "he",
+        "count": 2
+      },
+      {
+        "ref": "us",
+        "hyp": "has",
+        "count": 2
+      },
+      {
+        "ref": "crowded",
+        "hyp": "prominent",
+        "count": 1
+      },
+      {
+        "ref": "way",
+        "hyp": "behalf",
+        "count": 1
+      },
+      {
+        "ref": "highway",
+        "hyp": "island",
+        "count": 1
+      },
+      {
+        "ref": "door",
+        "hyp": "though",
+        "count": 1
+      },
+      {
+        "ref": "quite",
+        "hyp": "pretty",
+        "count": 1
+      },
+      {
+        "ref": "this",
+        "hyp": "to",
+        "count": 1
+      },
+      {
+        "ref": "week",
+        "hyp": "speak",
+        "count": 1
+      },
+      {
+        "ref": "you",
+        "hyp": "i",
+        "count": 1
+      },
+      {
+        "ref": "i",
+        "hyp": "emma",
+        "count": 1
+      },
+      {
+        "ref": "am",
+        "hyp": "and",
+        "count": 1
+      }
+    ],
+    "top_deletions": [
+      {
+        "word": "the",
+        "count": 5
+      },
+      {
+        "word": "my",
+        "count": 3
+      },
+      {
+        "word": "to",
+        "count": 2
+      },
+      {
+        "word": "this",
+        "count": 2
+      },
+      {
+        "word": "is",
+        "count": 2
+      },
+      {
+        "word": "home",
+        "count": 1
+      },
+      {
+        "word": "was",
+        "count": 1
+      },
+      {
+        "word": "will",
+        "count": 1
+      },
+      {
+        "word": "another",
+        "count": 1
+      },
+      {
+        "word": "line",
+        "count": 1
+      },
+      {
+        "word": "trip",
+        "count": 1
+      },
+      {
+        "word": "hills",
+        "count": 1
+      },
+      {
+        "word": "fi",
+        "count": 1
+      },
+      {
+        "word": "meeting",
+        "count": 1
+      },
+      {
+        "word": "us",
+        "count": 1
+      }
+    ],
+    "top_insertions": [
+      {
+        "word": "of",
+        "count": 3
+      },
+      {
+        "word": "to",
+        "count": 3
+      },
+      {
+        "word": "and",
+        "count": 2
+      },
+      {
+        "word": "in",
+        "count": 2
+      },
+      {
+        "word": "when",
+        "count": 1
+      },
+      {
+        "word": "for",
+        "count": 1
+      },
+      {
+        "word": "a",
+        "count": 1
+      },
+      {
+        "word": "fit",
+        "count": 1
+      },
+      {
+        "word": "remember",
+        "count": 1
+      },
+      {
+        "word": "taking",
+        "count": 1
+      },
+      {
+        "word": "dark",
+        "count": 1
+      },
+      {
+        "word": "band",
+        "count": 1
+      },
+      {
+        "word": "hard",
+        "count": 1
+      },
+      {
+        "word": "could",
+        "count": 1
+      },
+      {
+        "word": "tell",
+        "count": 1
+      }
+    ],
+    "chronic_misses": [
+      {
+        "word": "could",
+        "occurrences": 3
+      },
+      {
+        "word": "highway",
+        "occurrences": 2
+      },
+      {
+        "word": "wi",
+        "occurrences": 2
+      },
+      {
+        "word": "fi",
+        "occurrences": 2
+      },
+      {
+        "word": "order",
+        "occurrences": 2
+      },
+      {
+        "word": "umbrella",
+        "occurrences": 2
+      },
+      {
+        "word": "near",
+        "occurrences": 2
+      },
+      {
+        "word": "meet",
+        "occurrences": 2
+      },
+      {
+        "word": "over",
+        "occurrences": 2
+      },
+      {
+        "word": "our",
+        "occurrences": 2
+      },
+      {
+        "word": "pricing",
+        "occurrences": 2
+      },
+      {
+        "word": "ministry",
+        "occurrences": 2
+      },
+      {
+        "word": "time",
+        "occurrences": 2
+      },
+      {
+        "word": "dinner",
+        "occurrences": 2
+      }
+    ],
+    "hyps": [
+      "Hey, how was your day today?",
+      "I just got back from the market, it was so prominent.",
+      "Can you pick up some milk on your behalf?",
+      "I think we should leave a bit earlier tomorrow.",
+      "The traffic on the island absolutely terrible this morning.",
+      "Let's grab a cup of chai before the meeting starts.",
+      "Did he watch the cricket match last night?",
+      "My phone battery is almost dead, I need to charge it.",
+      "I'm not sure if I locked a friend though.",
+      "The weather has been pretty pleasant to speak.",
+      "Can you send me that file when I get a chance?",
+      "I call you back in five minutes, Emma and Adelaide.",
+      "Bishop Planetary Pudahales is summer.",
+      "Honestly, I didn't expect the move to be that good.",
+      "Is the buffalo working for you when he keeps disconnecting?",
+      "He has ordered Biryani for tonight, I don't feel like cooking.",
+      "I am making at eleven, then a dog after that.",
+      "He also traveled to the completely different route.",
+      "Please don't forget to bring down Bella, it might rain.",
+      "I have been meaning to fix that little hint after weeks.",
+      "Can you help me move this table to the other room?",
+      "I just finished reading a really interesting book.",
+      "Expert the bill, he believes it out well.",
+      "My cousin is vesting from Bangalore next weekend.",
+      "The new tephanema house has a amazing fit of a few.",
+      "I think renewment driving lessons this month.",
+      "Quit this turn on the volume a little.",
+      "We ran out of vegetables, I could grab some more.",
+      "I am trying to cut down on sugar these days.",
+      "Liquids have their exams starting from next Monday.",
+      "I forgot to remember the art of his in him.",
+      "His winner is a place around six.",
+      "I grinned sleep well with all the construction noise.",
+      "He would write the nearest friend that opened Nando.",
+      "An interfinished to support before the end of the day.",
+      "The ball went out from school as yesterday.",
+      "There is a manic wood plumber in this area.",
+      "I'm taking a switch in my dark band prior to.",
+      "We should catch up about the weekend, it's been a hard time.",
+      "The left-hander building is under maintenance again.",
+      "A refugee urgent of a friend's place last night.",
+      "He has been forgetting what were the plans before we leave.",
+      "I really need to help her, it's going to run.",
+      "The bus was late to beam. I almost missed my train.",
+      "Couldn't you tell it about Chick the Rutgers before we get up?",
+      "I started going for a walk every morning.",
+      "Tenants speak here as a bit structurally.",
+      "We need to find trustees for the entire week.",
+      "I am learning to cook a few new recipes this month.",
+      "This is mine but a pain and a precipitable.",
+      "Timurish is also a comforter more often,",
+      "I think they were left my key inside the car.",
+      "The parting air the mall is always full and weak hands.",
+      "He's ordered some snacks for the movie tonight.",
+      "I will give it for you to monitor deadline next week.",
+      "Greer took care of these bags of stress.",
+      "The limbouser had been a small detective as it was seen.",
+      "Intermittent laptop service is over-rating.",
+      "We should book the train ticket soon before prices go up.",
+      "It is realized of a voluntary criteria in May.",
+      "The finance minister presented a handle project in Parliament today.",
+      "Heavy rainfall has been preyed to across seven coastal districts this week.",
+      "The stock market opened higher after a positive new button.",
+      "Authorities have announced new margins for Rope Safety and City.",
+      "The state government lasted and used team for small businesses.",
+      "Scientists have discovered a new species of fish in the region.",
+      "The credit board confirmed the schedule for the workcoming series.",
+      "A new metro line is expected to be operational by next year.",
+      "The central man kept interest rates unchanged this quarter.",
+      "Former civil region are protesting alleges a new price of policy.",
+      "The health industry issued an advisory arid of the monsoon season.",
+      "Private Builder's seven-elios stood the fines for several signal jumping.",
+      "The company reported a significant rise in quality profits.",
+      "Local and properties are working to improve the water supply system.",
+      "A major high-pressure for the nominal hit by the chief minister.",
+      "The University announced new admission dates for the coming session.",
+      "A quarterly levels in the capital was in the month weekend.",
+      "The airport authority introduced new security measures for passengers.",
+      "Several schools announced a holiday hit with a high re-range.",
+      "The technology sector saw major investments in the sea.",
+      "A new startup policy was unveiled as a podium in Roughnash.",
+      "The railway minister announced additional trains for the first decision.",
+      "Officials confirmed that the British repair work will begin next month.",
+      "The court delivered its wallet on the long-pending case today.",
+      "A cultural festival is being organized in the city of the Speakin.",
+      "The power department announced she'd only made a sense in several areas.",
+      "Researchers are studying the impact of climate change in local farming.",
+      "The city corporation launched a cleanliness drive across all moors.",
+      "Annie Hospital Wing was inaugurated during Fleece's birth capacity.",
+      "The telecom-degree attempt proposed new rumors for internet prices.",
+      "What ends is the next-gen relief from the station?",
+      "Huffers the nearest hospital from here.",
+      "Do you know that the shop is open on Sundays?",
+      "Where did it keep the spare keys?",
+      "What should I get for in a tonight?",
+      "How long will it take to reach the airport?",
+      "Which school do you usually take to the office?",
+      "Do you have any plans for the long weekend?",
+      "Worst of possible for the right of his wife,",
+      "How was the taxi cost from the airport?",
+      "Can you tell me how this app works?",
+      "What actually make the mime on it?",
+      "Do you remove a re-parked car?",
+      "How many people are joining us for Iran?",
+      "Was the best way to get to the old city from here?",
+      "He still left after the second signal and continued straight.",
+      "Add two spoons of sugar and mix it well.",
+      "Such of the main power before he started the river.",
+      "Fill in the form and submit it at the front desk."
+    ],
+    "refs": [
+      "Hey, how was your day today?",
+      "I just got back from the market, it was so crowded.",
+      "Can you pick up some milk on your way home?",
+      "I think we should leave a bit earlier tomorrow.",
+      "The traffic on the highway was absolutely terrible this morning.",
+      "Let's grab a cup of chai before the meeting starts.",
+      "Did you watch the cricket match last night?",
+      "My phone battery is almost dead, I need to charge it.",
+      "I'm not sure if I locked the front door.",
+      "The weather has been quite pleasant this week.",
+      "Can you send me that file when you get a chance?",
+      "I'll call you back in five minutes, I'm on another line.",
+      "We should plan a trip to the hills this summer.",
+      "Honestly, I didn't expect the movie to be that good.",
+      "Is the Wi-Fi working for you? Mine keeps disconnecting.",
+      "Let's order biryani tonight, I don't feel like cooking.",
+      "I have a meeting at eleven, can we talk after that?",
+      "The auto driver took a completely different route.",
+      "Please don't forget to bring the umbrella, it might rain.",
+      "I've been meaning to fix that leaking tap for weeks.",
+      "Can you help me move this table to the other room?",
+      "I just finished reading a really interesting book.",
+      "Let's split the bill, it'll be easier that way.",
+      "My cousin is visiting from Bangalore next weekend.",
+      "The new cafe near my house has amazing filter coffee.",
+      "I need to renew my driving licence this month.",
+      "Could you please turn down the volume a little?",
+      "We ran out of vegetables, I'll go grab some now.",
+      "I'm trying to cut down on sugar these days.",
+      "The kids have their exams starting from next Monday.",
+      "I forgot my umbrella at the office again.",
+      "Let's meet at the usual place around six.",
+      "I couldn't sleep well because of the construction noise.",
+      "Have you tried the new restaurant that opened downtown?",
+      "I need to finish this report before the end of the day.",
+      "The power went out for almost two hours yesterday.",
+      "Can you recommend a good plumber in this area?",
+      "I'm thinking of switching my broadband provider.",
+      "We should catch up over the weekend, it's been a while.",
+      "The lift in our building is under maintenance again.",
+      "I left my charger at a friend's place last night.",
+      "Let's not forget to water the plants before we leave.",
+      "I really need a haircut, it's grown too long.",
+      "The bus was late again, I almost missed my train.",
+      "Can you double check the address before we head out?",
+      "I've started going for a walk every morning.",
+      "The internet speed here is a bit slow today.",
+      "We need to buy groceries for the entire week.",
+      "I'm learning to cook a few new recipes this month.",
+      "Please remind me to pay the electricity bill.",
+      "Can we reschedule our call to tomorrow afternoon?",
+      "I think I left my keys inside the car.",
+      "The parking near the mall is always full on weekends.",
+      "Let's order some snacks for the movie tonight.",
+      "I'm a bit worried about the deadline next week.",
+      "Could you help me carry these bags upstairs?",
+      "The neighbours are having a small get-together this evening.",
+      "I need to get my laptop serviced, it's overheating.",
+      "We should book the train tickets soon before prices go up.",
+      "I just realised I forgot to reply to that email.",
+      "The finance minister presented the annual budget in parliament today.",
+      "Heavy rainfall has been predicted across several coastal districts this week.",
+      "The stock market opened higher after a positive global trend.",
+      "Authorities have announced new guidelines for road safety in the city.",
+      "The state government launched a new scheme for small businesses.",
+      "Scientists have discovered a new species of fish in the region.",
+      "The cricket board confirmed the schedule for the upcoming series.",
+      "A new metro line is expected to be operational by next year.",
+      "The central bank kept interest rates unchanged this quarter.",
+      "Farmers in the region are protesting against the new pricing policy.",
+      "The health ministry issued an advisory ahead of the monsoon season.",
+      "Traffic police have introduced stricter fines for signal jumping.",
+      "The company reported a significant rise in quarterly profits.",
+      "Local authorities are working to improve the water supply system.",
+      "A major highway project was inaugurated by the chief minister.",
+      "The university announced new admission dates for the coming session.",
+      "Air quality levels in the capital worsened over the weekend.",
+      "The airport authority introduced new security measures for passengers.",
+      "Several schools announced a holiday due to the heavy rains.",
+      "The technology sector saw major investments this year.",
+      "A new startup policy was unveiled to support young entrepreneurs.",
+      "The railway ministry announced additional trains for the festive season.",
+      "Officials confirmed that the bridge repair work will begin next month.",
+      "The court delivered its verdict on the long-pending case today.",
+      "A cultural festival is being organised in the city this weekend.",
+      "The power department announced scheduled maintenance in several areas.",
+      "Researchers are studying the impact of climate change on local farming.",
+      "The city corporation launched a cleanliness drive across all wards.",
+      "A new hospital wing was inaugurated to increase bed capacity.",
+      "The telecom regulator proposed new rules for internet pricing.",
+      "What time does the next train leave from the station?",
+      "How far is the nearest hospital from here?",
+      "Do you know if the shop is open on Sundays?",
+      "Where did you keep the spare keys?",
+      "What should I get for dinner tonight?",
+      "How long will it take to reach the airport?",
+      "Which route do you usually take to the office?",
+      "Do you have any plans for the long weekend?",
+      "What's the password for the office Wi-Fi?",
+      "How much did the taxi cost from the airport?",
+      "Can you tell me how this app works?",
+      "What time should we meet tomorrow morning?",
+      "Do you remember where we parked the car?",
+      "How many people are joining us for dinner?",
+      "What's the best way to get to the old city from here?",
+      "Please turn left after the second signal and continue straight.",
+      "Add two spoons of sugar and mix it well.",
+      "Switch off the main power before you start the repair.",
+      "Fill out the form and submit it at the front desk."
+    ]
+  },
+  "tuned-agent_instructions_5min": {
+    "n_utterances": 100,
+    "wer": 17.406542056074766,
+    "substitutions": 109,
+    "deletions": 10,
+    "insertions": 30,
+    "hits": 737,
+    "near_substitutions": 57,
+    "far_substitutions": 52,
+    "top_near_substitutions": [
+      {
+        "ref": "my",
+        "hyp": "may",
+        "count": 2
+      },
+      {
+        "ref": "id",
+        "hyp": "idea",
+        "count": 2
+      },
+      {
+        "ref": "and",
+        "hyp": "an",
+        "count": 2
+      },
+      {
+        "ref": "makes",
+        "hyp": "make",
+        "count": 1
+      },
+      {
+        "ref": "db",
+        "hyp": "dbb",
+        "count": 1
+      },
+      {
+        "ref": "rewrites",
+        "hyp": "redirects",
+        "count": 1
+      },
+      {
+        "ref": "reparse",
+        "hyp": "repars",
+        "count": 1
+      },
+      {
+        "ref": "simulator",
+        "hyp": "simulate",
+        "count": 1
+      },
+      {
+        "ref": "make",
+        "hyp": "meet",
+        "count": 1
+      },
+      {
+        "ref": "issue",
+        "hyp": "she",
+        "count": 1
+      },
+      {
+        "ref": "full",
+        "hyp": "film",
+        "count": 1
+      },
+      {
+        "ref": "enter",
+        "hyp": "ender",
+        "count": 1
+      },
+      {
+        "ref": "evtest",
+        "hyp": "est",
+        "count": 1
+      },
+      {
+        "ref": "in",
+        "hyp": "it",
+        "count": 1
+      },
+      {
+        "ref": "repo",
+        "hyp": "report",
+        "count": 1
+      }
+    ],
+    "top_far_substitutions": [
+      {
+        "ref": "423991",
+        "hyp": "one",
+        "count": 1
+      },
+      {
+        "ref": "android",
+        "hyp": "do",
+        "count": 1
+      },
+      {
+        "ref": "tv",
+        "hyp": "you",
+        "count": 1
+      },
+      {
+        "ref": "one",
+        "hyp": "now",
+        "count": 1
+      },
+      {
+        "ref": "fdroid",
+        "hyp": "apprade",
+        "count": 1
+      },
+      {
+        "ref": "gpt",
+        "hyp": "bt",
+        "count": 1
+      },
+      {
+        "ref": "want",
+        "hyp": "would",
+        "count": 1
+      },
+      {
+        "ref": "order",
+        "hyp": "audit",
+        "count": 1
+      },
+      {
+        "ref": "ner",
+        "hyp": "are",
+        "count": 1
+      },
+      {
+        "ref": "fdroid",
+        "hyp": "a",
+        "count": 1
+      },
+      {
+        "ref": "just",
+        "hyp": "this",
+        "count": 1
+      },
+      {
+        "ref": "fdroid",
+        "hyp": "it",
+        "count": 1
+      },
+      {
+        "ref": "user",
+        "hyp": "the",
+        "count": 1
+      },
+      {
+        "ref": "matches",
+        "hyp": "is",
+        "count": 1
+      },
+      {
+        "ref": "new",
+        "hyp": "event",
+        "count": 1
+      }
+    ],
+    "top_deletions": [
+      {
+        "word": "it",
+        "count": 2
+      },
+      {
+        "word": "to",
+        "count": 1
+      },
+      {
+        "word": "is",
+        "count": 1
+      },
+      {
+        "word": "tool",
+        "count": 1
+      },
+      {
+        "word": "this",
+        "count": 1
+      },
+      {
+        "word": "try",
+        "count": 1
+      },
+      {
+        "word": "showing",
+        "count": 1
+      },
+      {
+        "word": "0",
+        "count": 1
+      },
+      {
+        "word": "the",
+        "count": 1
+      }
+    ],
+    "top_insertions": [
+      {
+        "word": "9",
+        "count": 2
+      },
+      {
+        "word": "any",
+        "count": 2
+      },
+      {
+        "word": "after",
+        "count": 2
+      },
+      {
+        "word": "a",
+        "count": 2
+      },
+      {
+        "word": "do",
+        "count": 2
+      },
+      {
+        "word": "4",
+        "count": 1
+      },
+      {
+        "word": "2",
+        "count": 1
+      },
+      {
+        "word": "3",
+        "count": 1
+      },
+      {
+        "word": "and",
+        "count": 1
+      },
+      {
+        "word": "what",
+        "count": 1
+      },
+      {
+        "word": "but",
+        "count": 1
+      },
+      {
+        "word": "e",
+        "count": 1
+      },
+      {
+        "word": "wit",
+        "count": 1
+      },
+      {
+        "word": "g",
+        "count": 1
+      },
+      {
+        "word": "load",
+        "count": 1
+      }
+    ],
+    "chronic_misses": [
+      {
+        "word": "fdroid",
+        "occurrences": 4
+      },
+      {
+        "word": "ner",
+        "occurrences": 4
+      },
+      {
+        "word": "enter",
+        "occurrences": 2
+      },
+      {
+        "word": "my",
+        "occurrences": 2
+      },
+      {
+        "word": "parsing",
+        "occurrences": 2
+      }
+    ],
+    "hyps": [
+      "This app does it make sense to make it a desktop style app?",
+      "I am doing sync, but nothing is changing.",
+      "Add a button for clearing DBB.",
+      "Right now adding a new entry basically redirects the file and then repars the whole thing.",
+      "4-2-3-9-9-1",
+      "This app, when clicking on any link, is not opening anything on Android TV.",
+      "Okay to skip many, but do.",
+      "And what do you simulate that I can try while developing?",
+      "Don't meet changes, just tell.",
+      "There are other variants of this name.",
+      "But now she is that every time I go back, the film profile is reloading.",
+      "In documents form, this is not the case.",
+      "Ender is not working still.",
+      "Installing e-wit-est.",
+      "I create whatever file it may report with whatever unique id google is giving me and let apprade do a build.",
+      "How can I set this up for periodic check?",
+      "Will it open a server and open the browser automatically when started?",
+      "We work directly with org-mode files here.",
+      "Okay, let's now deploy.",
+      "I also want to use CPU throttling if possible.",
+      "But the verification key is totally different.",
+      "Now, lip pre-type is missing.",
+      "How to deploy this change?",
+      "Can you use a cheaper BG-G-BT-5 model?",
+      "Nothing else gets shown.",
+      "I am getting random freezes and want to just run on Intel for a bit.",
+      "Contrahi has fifteen.",
+      "Complaint and mobile is 9876441323.",
+      "I would add skills here to do things like file complain, RTI etc.",
+      "Can I take this change to a regular branch?",
+      "I dismissed it.",
+      "Audit them in decreasing frequency of use.",
+      "Is it possible to use sheet but don't allow dismissing it until someone presses cancel?",
+      "Why not run it as a system service?",
+      "Acting is eight, while acting in opposition is zero.",
+      "Maybe also add a progress bar for it.",
+      "Let me test.",
+      "Let's do autocomplete then.",
+      "Also run any are test by downloading that model.",
+      "What to do for this after a thing now?",
+      "This treatment and remove the extra wrapper.",
+      "Like checking if duplicate exists, anything else.",
+      "This is causing slow load up for large files.",
+      "But is that okay?",
+      "Your RTA application has been transferred.",
+      "After the user recordings are complete, implement an automated evaluation pipeline that runs the benchmark across multiple voice-to-oise systems.",
+      "I also want to add tag for recipes.",
+      "Or will it not be okay for after it or generally use the freedom?",
+      "Yes, but not much is.",
+      "So I think it should be full fidelity, but I am wondering how the lightweight thing will look like when I add an event rate.",
+      "Its definition has contrary.",
+      "Can I manually work to even zero?",
+      "What do you think?",
+      "Think and suggest some.",
+      "Remove the netify things, yes.",
+      "Okay, now a few things.",
+      "Okay, actually I had the Indra key on a different place.",
+      "Again, on the same deploy script.",
+      "Don't make any change, just explain the credal cover the man tell me what's wrong.",
+      "But then making this unique idea public is making the point mute, no?",
+      "I will edit these files outside too, but even now there could be things in org that don't get parsed, no?",
+      "If not, make a copy that's close to Olammatool agent, then the injectable one.",
+      "Scrolling to get down gets stuck since there are many horizontal strips.",
+      "So I don't think this is starting thing.",
+      "They don't download the smaller span model and bundle it with the app.",
+      "Instead of making users to hold this.",
+      "The definition is blurle of molecule.",
+      "None matches may upload key certificate.",
+      "Yes, do an ad note in \"TadeMean.org\".",
+      "How to use it?",
+      "Feed singing and link passing.",
+      "Check PG portal is serious.",
+      "Use URLs from test and run them too.",
+      "Find an open dictionary and compute this.",
+      "Clear?",
+      "Apple resumed his tomorrow.",
+      "I am added newkey, right now.",
+      "Yes, I think I have installed 32-bit one.",
+      "Can you explain once again this part?",
+      "Mentioning completion, shoot tags and metric values both.",
+      "The tunggels are still not showing up.",
+      "McDaniel passed in all this work in background when he nimbled.",
+      "What a work, please!",
+      "Is this because of the idea?",
+      "Also against Haziro.",
+      "Mega Fuzz killed at Farley's RTI.",
+      "Keep recursively building on something, man.",
+      "Can you write this in dowdy?",
+      "Like \"Syther number of lines\", \"You can display an adjusted sector\".",
+      "I want to deploy this at Dev. I have this Dev subdomain in a separate directory, already.",
+      "I think you are using fresh RSS G-Reader API, right?",
+      "For any other correction, I want you to show the context as few words around the span.",
+      "Don't say very well, we need to check if things are okay first.",
+      "How to delete branches?",
+      "I had an option to choose some other key in verification.",
+      "Another feature, \"Non Anya\", \"I Want Normal Links\", \"Blogs\", \"Articles\", etc.",
+      "The default selection matches whatever you told that after acting.",
+      "Check status of currently open issue.",
+      "I still want the service to work, but it's not working since the first keyboard it picks, is it wrong?",
+      "Also, how to get thumbnails?"
+    ],
+    "refs": [
+      "This app, does it makes sense to make it a desktop style app?",
+      "I am doing sync but nothing is changing",
+      "add a button for clearing db.",
+      "Right now adding a new entry basically rewrites the file and then reparse the whole thing.",
+      "423991",
+      "this app when clicking on any link is not opening anything on android tv.",
+      "Okay to skip many, but do",
+      "android tv simulator that i can try while developing?",
+      "Don't make changes, just tell",
+      "there are other variants of this name",
+      "one issue is that every time i go back the full profile is reloading.",
+      "In documents form, this is not the case.",
+      "enter is not working still",
+      "installing evtest",
+      "i create whatever file in my repo with whatever unique id google is giving me and let fdroid do a build.",
+      "how can i set this up for periodic check?",
+      "will it open a server and open the browser automatically when started?",
+      "We work directly with org mode files here.",
+      "okay let's now deploy",
+      "i also want to use cpu throttling if possible.",
+      "But the verification key is totally different.",
+      "now lib free type is missing",
+      "how to deploy this change?",
+      "can you use a cheaper bg gpt5 model ?",
+      "nothing else gets shown.",
+      "i am getting random freezes and want to just run on intel for a bit",
+      "Contrary has 15.",
+      "complaint and mobile is 9876441323",
+      "I want to add skills here to do things like file complaint, RTI, etc.",
+      "Can I take this change to a regular branch?",
+      "i dismissed it",
+      "Order them in decreasing frequency of use.",
+      "is it possible to use sheet but don't allow dismissing it untill someone presses cancel?",
+      "why not run it as a system service?",
+      "acting is 8, while acting in opposition is 0.",
+      "maybe also add a progress bar for it?",
+      "let me test.",
+      "let's do autocomplete then.",
+      "also run NER test by downloading that model.",
+      "what to do for this fdroid thing now",
+      "just rename it and remove the extra wrapper",
+      "like checking if duplicate exists, anything else",
+      "This is causing slow loadup for large files.",
+      "But is that okay?",
+      "Your RTI application has been transferred",
+      "After the user recordings are complete, implement an automated evaluation pipeline that runs the benchmark across multiple voice-to-voice systems.",
+      "I also want to add tag for recipes.",
+      "or will it not be okay for fdroid or generally user freedom?",
+      "yes but not matches.",
+      "So I think it should be full fidelity but I am wondering how the lightweight thing will look like when i add a new entry.",
+      "It's definition has contrary",
+      "can i manually wire to event0?",
+      "What do you think?",
+      "think and suggest some.",
+      "remove the netlify things yes",
+      "okay now few things",
+      "ok actually i had the enter key on a different place",
+      "again run the same deploy script?",
+      "Dont' make any change, just explain the current algorithm and tell me what's wrong",
+      "but then making this unique id public is making the point mute no?",
+      "i will edit these files outside too, but even now there could be things in org that don't get parsed no?",
+      "if not, make a copy that's closed to ollama tool agent than the injectable one",
+      "scrollling to get down gets stuck since there are many horizontal strips.",
+      "so i don't think this is starting thing.",
+      "can you download the smaller span model and bundle it with the app?",
+      "instead of making users do all this.",
+      "The definition is plural of molecule",
+      "none matches my upload key certificate.",
+      "yes, do and add note in readme.org",
+      "how to use it?",
+      "Feed syncing and link parsing",
+      "check pgportal status",
+      "Use URLs from test and run them too.",
+      "Find an open dictionary and compute this.",
+      "clear",
+      "i will resume this tomorrow",
+      "i have added new key, try it now.",
+      "yes i think i have installed 32 bit one.",
+      "can you explain once again this part",
+      "when showing completion, show tags and metric values both.",
+      "the thumbnails are still not showing up.",
+      "Make the NER parsing always work in background when enabled.",
+      "what are worktrees?",
+      "Is this because of the ID",
+      "Also against has 0.",
+      "Make a first skill that files RTI",
+      "Keep recursively building or something man.",
+      "Can you write this in tauri?",
+      "like see the number of lines you can display and adjust, etc.",
+      "i want to deploy this at dev. i have this dev subdomain in a separate directory already.",
+      "I think you are using freshrss greader API right?",
+      "For NER correction, I want you to show the context as few words around the span.",
+      "don's save anywhere, we need to check if things are okay first.",
+      "how to delete branches?",
+      "i had an option to choose some other key in verification.",
+      "Another feature, non-NER, I want normal links, blogs, articles etc.",
+      "The default selection matches whatever you told that fdroid thing?",
+      "check status of currently open issue",
+      "i still want the service to work but it's not working since the first keyboard it picks is wrong.",
+      "also how to get thumbnails?"
+    ]
+  }
+}

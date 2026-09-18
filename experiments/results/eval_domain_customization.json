@@ -1,0 +1,77 @@
+{
+  "base-tiny::none": {
+    "combined": 32.74151436031332,
+    "mixed": 44.57034938621341,
+    "agent_instructions_5min": 18.10747663551402
+  },
+  "tiny-decoder-lora::none": {
+    "combined": 33.472584856396864,
+    "mixed": 43.7204910292729,
+    "agent_instructions_5min": 20.794392523364486
+  },
+  "tiny-decoder-lora::context": {
+    "combined": 33.00261096605744,
+    "mixed": 44.85363550519358,
+    "agent_instructions_5min": 18.341121495327105
+  },
+  "tiny-decoder-lora::keyterms": {
+    "combined": 33.10704960835509,
+    "mixed": 43.342776203966004,
+    "agent_instructions_5min": 20.443925233644862
+  },
+  "tiny-encoder_bottom_full::none": {
+    "combined": 25.95300261096606,
+    "mixed": 32.67233238904627,
+    "agent_instructions_5min": 17.640186915887853
+  },
+  "tiny-encoder_bottom_full::context": {
+    "combined": 26.840731070496084,
+    "mixed": 34.74976392823418,
+    "agent_instructions_5min": 17.056074766355138
+  },
+  "tiny-encoder_bottom_full::keyterms": {
+    "combined": 26.057441253263708,
+    "mixed": 33.711048158640224,
+    "agent_instructions_5min": 16.588785046728972
+  },
+  "base-tiny::context": {
+    "combined": 33.054830287206265,
+    "mixed": 45.136921624173745,
+    "agent_instructions_5min": 18.10747663551402
+  },
+  "base-tiny::keyterms": {
+    "combined": 32.48041775456919,
+    "mixed": 44.9480642115203,
+    "agent_instructions_5min": 17.056074766355138
+  },
+  "tiny-decoder-on-encoder_full::none": {
+    "combined": 27.10182767624021,
+    "mixed": 38.0547686496695,
+    "agent_instructions_5min": 13.551401869158877
+  },
+  "tiny-decoder-on-encoder_full::context": {
+    "combined": 28.198433420365536,
+    "mixed": 40.98205854579792,
+    "agent_instructions_5min": 12.383177570093459
+  },
+  "tiny-decoder-on-encoder_full::keyterms": {
+    "combined": 26.527415143603132,
+    "mixed": 38.243626062322946,
+    "agent_instructions_5min": 12.032710280373832
+  },
+  "tiny-decoder-on-encoder_full-rr0::none": {
+    "combined": 27.780678851174933,
+    "mixed": 38.904627006610006,
+    "agent_instructions_5min": 14.018691588785046
+  },
+  "tiny-decoder-on-encoder_full-rr0::context": {
+    "combined": 28.041775456919062,
+    "mixed": 40.41548630783758,
+    "agent_instructions_5min": 12.733644859813085
+  },
+  "tiny-decoder-on-encoder_full-rr0::keyterms": {
+    "combined": 27.362924281984334,
+    "mixed": 38.99905571293673,
+    "agent_instructions_5min": 12.967289719626168
+  }
+}

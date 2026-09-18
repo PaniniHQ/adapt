@@ -94,6 +94,8 @@ DEFAULT_BATCH_SIZE = 8
 DEFAULT_REPLAY_RATIO = 0.5
 # moonshine_voice.lora's own packaged default (see __main__.py --lr).
 DEFAULT_LR = 1e-3
+# moonshine_voice.lora's own packaged default (see __main__.py --rank).
+DEFAULT_RANK = 8
 
 EVAL_MANIFEST = REPO_ROOT / "data/generation/recordings/Abhinav Tushar/en-in/mixed/metadata.jsonl"
 
@@ -229,11 +231,12 @@ def size_tag(minutes: int | None) -> str:
 def run_id(
     model_size: str, variant: str, minutes: int | None, seed: int = 0,
     replay_ratio: float = DEFAULT_REPLAY_RATIO, lr: float = DEFAULT_LR,
-    encoder_bottom_n: int = DEFAULT_ENCODER_BOTTOM_N,
+    encoder_bottom_n: int = DEFAULT_ENCODER_BOTTOM_N, rank: int = DEFAULT_RANK,
 ) -> str:
     # seed 0 / the default replay ratio / the default lr / the default
-    # encoder-bottom-n keep the un-suffixed name already used by every run
-    # logged so far, so existing "done" rows stay resumable as-is.
+    # encoder-bottom-n / the default rank keep the un-suffixed name already
+    # used by every run logged so far, so existing "done" rows stay
+    # resumable as-is.
     suffix = "" if seed == 0 else f"-seed{seed}"
     if replay_ratio != DEFAULT_REPLAY_RATIO:
         suffix += f"-rr{replay_ratio:g}"
@@ -241,6 +244,8 @@ def run_id(
         suffix += f"-lr{lr:g}"
     if encoder_bottom_n != DEFAULT_ENCODER_BOTTOM_N:
         suffix += f"-ebn{encoder_bottom_n}"
+    if rank != DEFAULT_RANK:
+        suffix += f"-rank{rank}"
     return f"{model_size}-{variant}-{size_tag(minutes)}{suffix}"
 
 
@@ -272,9 +277,9 @@ def append_log(cfg: SweepConfig, row: dict) -> None:
 def run_one(
     cfg: SweepConfig, model_size: str, variant: str, minutes: int, seed: int,
     replay_ratio: float, lr: float, batch_size: int, no_checkpointing: bool,
-    encoder_bottom_n: int = DEFAULT_ENCODER_BOTTOM_N,
+    encoder_bottom_n: int = DEFAULT_ENCODER_BOTTOM_N, rank: int = DEFAULT_RANK,
 ) -> tuple[int, float, Path, Path]:
-    rid = run_id(model_size, variant, minutes, seed, replay_ratio, lr, encoder_bottom_n)
+    rid = run_id(model_size, variant, minutes, seed, replay_ratio, lr, encoder_bottom_n, rank)
     out_dir = cfg.out_root / rid
     out_dir.mkdir(parents=True, exist_ok=True)
     cmd = [
@@ -287,17 +292,28 @@ def run_one(
         "--seed", str(seed),
         "--replay-ratio", str(replay_ratio),
         "--lr", str(lr),
+        "--rank", str(rank),
         "--batch-size", str(batch_size),
         "--max-steps", str(MAX_STEPS),
         "--output-dir", str(out_dir),
         "--work-dir", str(cfg.work_dir),
         "--eval",
     ]
+    if replay_ratio == 0.0:
+        # fit_adapter's own use_replay = replay_ratio > 0 and replay_index is
+        # not None already makes replay_ratio=0 a no-op for training, so
+        # building the replay cache at all here is pure waste -- an
+        # unnecessary yodas-en-replay download/index that can fail (e.g.
+        # offline/blocked-network remote hosts) for no behavioral difference.
+        # --no-replay skips that cache build entirely.
+        cmd += ["--no-replay"]
     if minutes is not None:
         # None = no --train-hours cap -- moonshine_voice.lora.train then uses
         # everything in the manifest past the --dev-hours holdout.
         cmd += ["--train-hours", str(minutes / 60)]
-    if variant in ("encoder_bottom", "encoder_bottom_full"):
+    if variant in (
+        "encoder_bottom", "encoder_bottom_full", "encoder_full_decoder_lora", "encoder_full_cross_full",
+    ):
         cmd += ["--encoder-bottom-n", str(encoder_bottom_n)]
     if no_checkpointing:
         cmd += ["--no-gradient-checkpointing"]
@@ -417,14 +433,14 @@ def regenerate_plot(cfg: SweepConfig) -> None:
 def print_status(
     cfg: SweepConfig, seeds: list[int] | None = None,
     replay_ratio: float = DEFAULT_REPLAY_RATIO, lr: float = DEFAULT_LR,
-    encoder_bottom_n: int = DEFAULT_ENCODER_BOTTOM_N,
+    encoder_bottom_n: int = DEFAULT_ENCODER_BOTTOM_N, rank: int = DEFAULT_RANK,
 ) -> None:
     latest = latest_status(read_log(cfg))
     plan = build_plan(cfg, seeds=seeds)
     counts = {"done": 0, "running": 0, "failed": 0, "pending": 0}
     print(f"{'run_id':40s} {'status':10s} {'eval_wer':>10s} {'elapsed_s':>10s}")
     for model, variant, minutes, seed in plan:
-        rid = run_id(model, variant, minutes, seed, replay_ratio, lr, encoder_bottom_n)
+        rid = run_id(model, variant, minutes, seed, replay_ratio, lr, encoder_bottom_n, rank)
         row = latest.get(rid)
         status = row["status"] if row else "pending"
         counts[status] = counts.get(status, 0) + 1
@@ -525,6 +541,14 @@ def main():
         "values get a '-ebnN' run_id suffix so they can't collide with the "
         "default's rows.",
     )
+    ap.add_argument(
+        "--rank", type=int, default=DEFAULT_RANK,
+        help=f"LoRA rank for the 'decoder'/'decoder_encoder'/'encoder_bottom' "
+        f"variants (default {DEFAULT_RANK}, moonshine_voice.lora's own "
+        "packaged default). No effect on 'full'/'encoder_bottom_full' "
+        "(no LoRA involved). Non-default values get a '-rankN' run_id "
+        "suffix so they can't collide with the default's rows.",
+    )
     args = ap.parse_args()
     cfg = SWEEPS[args.experiment]
     batch_sizes = batch_size_ladder(args.batch_size)
@@ -534,9 +558,10 @@ def main():
     replay_ratio = args.replay_ratio
     lr = args.lr
     encoder_bottom_n = args.encoder_bottom_n
+    rank = args.rank
 
     if args.status:
-        print_status(cfg, seeds, replay_ratio, lr, encoder_bottom_n)
+        print_status(cfg, seeds, replay_ratio, lr, encoder_bottom_n, rank)
         return
 
     if not cfg.train_manifest.exists():
@@ -545,16 +570,16 @@ def main():
         )
 
     plan = build_plan(cfg, variants, seeds, models)
-    print(f"{len(plan)} experiments planned ({len(models or cfg.model_order)} models x {len(variants or VARIANTS)} variants x {len(cfg.train_minutes)} sizes x {len(seeds)} seeds, replay_ratio={replay_ratio}, lr={lr}, encoder_bottom_n={encoder_bottom_n})")
+    print(f"{len(plan)} experiments planned ({len(models or cfg.model_order)} models x {len(variants or VARIANTS)} variants x {len(cfg.train_minutes)} sizes x {len(seeds)} seeds, replay_ratio={replay_ratio}, lr={lr}, encoder_bottom_n={encoder_bottom_n}, rank={rank})")
 
     if args.dry_run:
         for model, variant, minutes, seed in plan:
-            print(" ", run_id(model, variant, minutes, seed, replay_ratio, lr, encoder_bottom_n))
+            print(" ", run_id(model, variant, minutes, seed, replay_ratio, lr, encoder_bottom_n, rank))
         return
 
     latest = latest_status(read_log(cfg))
     for model, variant, minutes, seed in plan:
-        rid = run_id(model, variant, minutes, seed, replay_ratio, lr, encoder_bottom_n)
+        rid = run_id(model, variant, minutes, seed, replay_ratio, lr, encoder_bottom_n, rank)
         if latest.get(rid, {}).get("status") == "done":
             print(f"skip {rid} (already done)")
             continue
@@ -564,19 +589,19 @@ def main():
             append_log(cfg, {
                 "run_id": rid, "model": model, "variant": variant,
                 "train_minutes": minutes, "seed": seed, "replay_ratio": replay_ratio,
-                "lr": lr, "encoder_bottom_n": encoder_bottom_n, "status": "running",
+                "lr": lr, "encoder_bottom_n": encoder_bottom_n, "rank": rank, "status": "running",
                 "batch_size": batch_size, "ts": time.time(),
             })
             code, elapsed, summary_path, log_file = run_one(
                 cfg, model, variant, minutes, seed, replay_ratio, lr, batch_size,
-                args.no_gradient_checkpointing, encoder_bottom_n,
+                args.no_gradient_checkpointing, encoder_bottom_n, rank,
             )
             if code == 0 and summary_path.exists():
                 summary = json.loads(summary_path.read_text())
                 append_log(cfg, {
                     "run_id": rid, "model": model, "variant": variant,
                     "train_minutes": minutes, "seed": seed, "replay_ratio": replay_ratio,
-                    "lr": lr, "encoder_bottom_n": encoder_bottom_n, "status": "done",
+                    "lr": lr, "encoder_bottom_n": encoder_bottom_n, "rank": rank, "status": "done",
                     "batch_size": batch_size, "elapsed_s": round(elapsed, 1),
                     "eval_wer": summary.get("eval_wer"),
                     "baseline_dev_loss": summary.get("baseline_dev_loss"),
@@ -593,7 +618,7 @@ def main():
             append_log(cfg, {
                 "run_id": rid, "model": model, "variant": variant,
                 "train_minutes": minutes, "seed": seed, "replay_ratio": replay_ratio,
-                "lr": lr, "encoder_bottom_n": encoder_bottom_n, "status": "failed",
+                "lr": lr, "encoder_bottom_n": encoder_bottom_n, "rank": rank, "status": "failed",
                 "batch_size": batch_size, "elapsed_s": round(elapsed, 1),
                 "returncode": code, "log_file": str(log_file), "ts": time.time(),
             })
