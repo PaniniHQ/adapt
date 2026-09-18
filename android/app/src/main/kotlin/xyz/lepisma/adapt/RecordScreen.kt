@@ -171,20 +171,22 @@ private fun ReadyRecordUi(
         controller.compareFinalizedLines.isNotEmpty() || controller.comparePartialText.isNotEmpty()
 
     Column(modifier = Modifier.fillMaxSize()) {
-        ModelSwitcher(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-            controller = controller,
-            enabled = !isRecording,
-            onOpenModels = onOpenModels,
-        )
+        if (!compareEnabled) {
+            ModelSwitcher(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
+                controller = controller,
+                enabled = !isRecording,
+                onOpenModels = onOpenModels,
+            )
+        }
 
         if (controller.availableModels.size >= 2) {
             CompareModeRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp),
+                    .padding(horizontal = 20.dp, vertical = if (compareEnabled) 8.dp else 0.dp),
                 controller = controller,
                 enabled = !isRecording,
             )
@@ -199,7 +201,15 @@ private fun ReadyRecordUi(
             ) {
                 LabeledTranscriptPanel(
                     modifier = Modifier.weight(1f).fillMaxWidth(),
-                    label = controller.activeModel?.name ?: "Model A",
+                    header = {
+                        ModelPickerPill(
+                            label = controller.activeModel?.name ?: "Choose model",
+                            enabled = !isRecording,
+                            models = controller.availableModels,
+                            onPick = { controller.switchModel(it.id) },
+                            onManageModels = onOpenModels,
+                        )
+                    },
                     lines = controller.finalizedLines,
                     partialText = partialText,
                     isActive = isRecording,
@@ -207,7 +217,31 @@ private fun ReadyRecordUi(
                 Spacer(Modifier.height(10.dp))
                 LabeledTranscriptPanel(
                     modifier = Modifier.weight(1f).fillMaxWidth(),
-                    label = controller.compareModel?.name ?: "Pick a second model above",
+                    header = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            ModelPickerPill(
+                                label = controller.compareModel?.name ?: "Choose second model",
+                                enabled = !isRecording,
+                                models = controller.availableModels,
+                                onPick = { controller.pickCompareModel(it) },
+                            )
+                            when (val state = controller.compareModelState) {
+                                ModelState.Loading -> {
+                                    Spacer(Modifier.width(8.dp))
+                                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                                }
+                                is ModelState.Error -> {
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        state.message,
+                                        color = MaterialTheme.colorScheme.error,
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
+                                }
+                                else -> Unit
+                            }
+                        }
+                    },
                     lines = controller.compareFinalizedLines,
                     partialText = controller.comparePartialText,
                     isActive = isRecording && controller.compareModelState == ModelState.Ready,
@@ -259,18 +293,13 @@ private fun ReadyRecordUi(
 @Composable
 private fun LabeledTranscriptPanel(
     modifier: Modifier = Modifier,
-    label: String,
+    header: @Composable () -> Unit,
     lines: List<String>,
     partialText: String,
     isActive: Boolean,
 ) {
     Column(modifier = modifier) {
-        Text(
-            label,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(bottom = 4.dp),
-        )
+        Box(modifier = Modifier.padding(bottom = 4.dp)) { header() }
         LiveTranscriptPanel(
             modifier = Modifier.weight(1f).fillMaxWidth(),
             lines = lines,
@@ -298,85 +327,44 @@ private fun CompareModeRow(
 
     Column(modifier = modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "Compare two models",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
-            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    "Compare two models",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (compareEnabled) {
+                    Text(
+                        "Runs live on the same audio — slower than normal use, " +
+                            "so timing isn't representative.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            Spacer(Modifier.width(8.dp))
             Switch(
                 checked = compareEnabled,
                 onCheckedChange = { controller.enableCompare(it) },
                 enabled = enabled,
             )
         }
-        if (compareEnabled) {
-            Spacer(Modifier.height(4.dp))
-            ComparePicker(controller = controller, enabled = enabled)
-            Spacer(Modifier.height(6.dp))
-            Text(
-                "Runs a second model live on the same audio. Slower and " +
-                    "more memory-hungry than normal use — the timing here " +
-                    "isn't representative of real transcription speed.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
     }
 }
 
+/** Shared name + dropdown control used for both the main model and, in compare mode, the second model. */
 @Composable
-private fun ComparePicker(controller: TranscriberController, enabled: Boolean) {
-    var expanded by remember { mutableStateOf(false) }
-    val models = controller.availableModels
-    val selected = controller.compareModel
-    val state = controller.compareModelState
-
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box {
-            TextButton(onClick = { if (enabled) expanded = true }, enabled = enabled) {
-                Text(selected?.name ?: "Choose second model")
-                Spacer(Modifier.width(4.dp))
-                Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
-            }
-            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                models.forEach { model ->
-                    DropdownMenuItem(
-                        text = { Text(model.name) },
-                        onClick = {
-                            expanded = false
-                            controller.pickCompareModel(model)
-                        },
-                    )
-                }
-            }
-        }
-        when (state) {
-            ModelState.Loading -> {
-                Spacer(Modifier.width(8.dp))
-                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-            }
-            is ModelState.Error -> {
-                Spacer(Modifier.width(8.dp))
-                Text(state.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-            }
-            else -> Unit
-        }
-    }
-}
-
-@Composable
-private fun ModelSwitcher(
+private fun ModelPickerPill(
     modifier: Modifier = Modifier,
-    controller: TranscriberController,
+    label: String,
     enabled: Boolean,
-    onOpenModels: () -> Unit,
+    models: List<ModelEntry>,
+    onPick: (ModelEntry) -> Unit,
+    onManageModels: (() -> Unit)? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    val models = controller.availableModels
-    val active = controller.activeModel
 
-    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+    Box(modifier = modifier) {
         Surface(
             onClick = { if (enabled) expanded = true },
             enabled = enabled,
@@ -384,18 +372,18 @@ private fun ModelSwitcher(
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    active?.name ?: "No model",
+                    label,
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.width(4.dp))
                 Icon(
                     Icons.Filled.ArrowDropDown,
-                    contentDescription = "Switch model",
+                    contentDescription = "Change model",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp),
                 )
@@ -407,18 +395,38 @@ private fun ModelSwitcher(
                     text = { Text(model.name) },
                     onClick = {
                         expanded = false
-                        controller.switchModel(model.id)
+                        onPick(model)
                     },
                 )
             }
-            DropdownMenuItem(
-                text = { Text("Manage models…") },
-                onClick = {
-                    expanded = false
-                    onOpenModels()
-                },
-            )
+            if (onManageModels != null) {
+                DropdownMenuItem(
+                    text = { Text("Manage models…") },
+                    onClick = {
+                        expanded = false
+                        onManageModels()
+                    },
+                )
+            }
         }
+    }
+}
+
+@Composable
+private fun ModelSwitcher(
+    modifier: Modifier = Modifier,
+    controller: TranscriberController,
+    enabled: Boolean,
+    onOpenModels: () -> Unit,
+) {
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        ModelPickerPill(
+            label = controller.activeModel?.name ?: "No model",
+            enabled = enabled,
+            models = controller.availableModels,
+            onPick = { controller.switchModel(it.id) },
+            onManageModels = onOpenModels,
+        )
     }
 }
 
