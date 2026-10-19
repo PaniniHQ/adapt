@@ -223,5 +223,15 @@
     "combined": 30.443864229765012,
     "mixed": 39.6600566572238,
     "agent_instructions_5min": 19.042056074766357
+  },
+  "tiny-encoder_bottom_full-clone30s-rr0-lr2e-05-ebn6": {
+    "combined": 35.77023498694517,
+    "mixed": 46.553352219074604,
+    "agent_instructions_5min": 22.429906542056074
+  },
+  "tiny-encoder_bottom_full-clone30s-rr0.5-lr2e-05-ebn6": {
+    "combined": 31.070496083550914,
+    "mixed": 40.98205854579792,
+    "agent_instructions_5min": 18.80841121495327
   }
 }

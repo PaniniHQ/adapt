@@ -200,6 +200,24 @@ SWEEPS = {
         plot_path=HERE / "results/plot_voice_bottom_full.png",
         train_label="real recorded audio, all, encoder-bottom full finetune (voice-vs-domain isolation)",
     ),
+    # Does the "best tiny recipe" (encoder_bottom_full, ebn6, lr2e-05, rr0 --
+    # see voice_bottom_full above) still work if the ~20min of training audio
+    # is Chatterbox-cloned from just a 30s real reference instead of actually
+    # recorded? train_manifest here is data/synthetic/voice_clone_30s/en-in's
+    # output: the same news/metadata.jsonl *text* re-synthesized in the
+    # cloned voice (generate_from_manifest.py), so the only variable that
+    # changes vs. voice_bottom_full's real-audio run is real-recording vs.
+    # 30s-clone -- text/register held constant for a clean comparison.
+    "voice_bottom_full_clone30s": SweepConfig(
+        model_order=["tiny"],
+        train_minutes=[None],
+        train_manifest=REPO_ROOT / "data/synthetic/voice_clone_30s/en-in/metadata.jsonl",
+        work_dir=REPO_ROOT / "lora_work/voice_bottom_full_clone30s",
+        out_root=REPO_ROOT / "lora_runs/voice_bottom_full_clone30s",
+        log_path=HERE / "results/voice_bottom_full_clone30s_log.jsonl",
+        plot_path=HERE / "results/plot_voice_bottom_full_clone30s.png",
+        train_label="cloned voice (30s real reference), all, encoder-bottom full finetune",
+    ),
 }
 
 

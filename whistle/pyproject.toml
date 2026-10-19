@@ -1,0 +1,16 @@
+[project]
+name = "adapt-whistle"
+version = "0.1.0"
+description = "Speaker/acoustic fine-tuning experiments for Cactus Compute's Whistle ASR model"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "cactus-needle[train,mic]==3.2.7",
+]
+
+[project.optional-dependencies]
+# JAX's CUDA 12 wheels -- what a vast.ai box needs. Leave off for a CPU-only
+# smoke test.
+gpu = ["cactus-needle[gpu]==3.2.7"]
+
+[tool.uv]
+package = false

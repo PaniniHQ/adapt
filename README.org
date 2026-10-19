@@ -174,6 +174,80 @@ Whisper large-v3 beats the best Moonshine model (medium-streaming) by a wide
 margin on this dataset, but at a much larger model size and without
 Moonshine's on-device/streaming design goals.
 
+** Zero-shot: Cactus Whistle vs. Moonshine/Whisper on every en-in set
+
+[[https://huggingface.co/Cactus-Compute/whistle][Cactus Compute's Whistle]] (released 2026-10-02) is a 16.9 MB (55M params,
+mostly 2-bit) CPU-only ASR model. It ran zero-shot on all five en-in sets
+through its own C runtime (=cactus-needle= 3.2.7, language forced to =en=),
+next to the ONNX-runtime Moonshine and faster-whisper (CPU int8) models. All
+use the same Whisper normalizer as above. =agent5min= is the fixed 100-clip
+held-out split of =custom_agent_instructions= that the fine-tuning
+experiments score on. Reproduce with =experiments/eval_whistle.py=; results
+are in =experiments/results/eval_whistle.json=. WER %:
+
+|----------------------------+---------+-------+-------+----------+-------------+------------+-----------+-------|
+| Model                      | Size    | mixed |  news | question | instruction | agent(338) | agent5min |   all |
+|----------------------------+---------+-------+-------+----------+-------------+------------+-----------+-------|
+| whisper-small              | 464 MiB | 11.52 |  8.46 |     0.71 |        0.80 |       7.83 |      8.64 |  8.37 |
+| moonshine-medium-streaming | 291 MiB | 19.64 | 10.30 |     4.26 |        0.80 |      11.03 |     10.63 | 11.61 |
+| whisper-base               | 142 MiB | 22.38 | 14.74 |     3.55 |        2.40 |      11.57 |     11.57 | 14.16 |
+| moonshine-small-streaming  | 158 MiB | 30.97 | 12.42 |     8.51 |        2.40 |      12.62 |     13.20 | 14.83 |
+| whisper-tiny               | 75 MiB  | 35.41 | 20.01 |    12.06 |        9.60 |      15.28 |     17.29 | 19.99 |
+| *whistle*                  | 17 MiB  | 39.57 | 23.97 |    16.31 |       20.80 |      19.80 |     19.63 | 24.32 |
+| moonshine-tiny-streaming   | 50 MiB  | 53.82 | 24.27 |    11.35 |       18.40 |      21.19 |     21.50 | 26.83 |
+|----------------------------+---------+-------+-------+----------+-------------+------------+-----------+-------|
+
+- Whistle beats moonshine-tiny-streaming, the Android app's default, overall
+  (24.3% vs. 26.8%) and by 14pp on conversational =mixed=, at about a third
+  of its size. It loses to it on the small question/instruction sets.
+- It loses to whisper-tiny on every set, by 4–11pp, at about a quarter of
+  whisper-tiny's size.
+- It's the fastest per clip here. CPU real-time factor was about 0.06–0.2 on
+  this 8-core machine (measured with the other baselines running
+  alongside, so treat it as rough).
+- =whisper-tiny= reads 35.41% on =mixed= here vs. 39.38% in the table above.
+  That one ran on GPU, this one on CPU int8: same model, different
+  numerics.
+
+** Whistle fine-tuning: acoustic adaptation
+
+=whistle/= (its own uv project, JAX; see =whistle/README.md=) applies the
+Voice vs. Domain isolation design to Whistle:
+- *Train on:* ~17 min of real =news= recordings.
+- *Score on:* =mixed= and =agent5min=, registers with no vocabulary overlap
+  with training.
+- *Runs:* 23 on a rented RTX 3090, about $1.10.
+
+WER % through Whistle's own runtime, vs. a same-pipeline base (mean ± sd
+over 3 seeds):
+
+|-------------------------------------+-------------+--------+-------------+-----------|
+| Recipe                              | mixed       |      Δ | agent5min   |         Δ |
+|-------------------------------------+-------------+--------+-------------+-----------|
+| base (no training)                  | 38.34       |      — | 19.86       |         — |
+| needle's own fine-tuner, as shipped | 46.40 ±0.05 |  +8.06 | 21.46 ±0.70 |     +1.60 |
+| LoRA, all 15 sites (W2)             | 35.38 ±1.11 |  −2.96 | 20.05 ±0.70 |     +0.19 |
+| LoRA, decoder only                  | 38.15 ±1.06 |  −0.19 | 20.64 ±0.34 |     +0.78 |
+| LoRA, encoder only                  | 36.73 ±1.34 |  −1.61 | 18.65 ±0.95 |     −1.21 |
+| full-rank, whole encoder (n=8)      | 36.51 ±0.14 |  −1.83 | 19.70 ±0.18 |     −0.16 |
+| full-rank, bottom 3 encoder layers  | 37.02 ±1.88 |  −1.32 | 17.06 ±0.51 | *−2.80*   |
+|-------------------------------------+-------------+--------+-------------+-----------|
+
+- *cactus-needle's fine-tuner changes the deployed model.* It trains and
+  exports everything at 4 bits, but the published model is mostly 2-bit.
+  Its output is about 8pp worse on =mixed= before training matters.
+  =whistle/deploy_quant.py= trains and exports in the published scheme, and
+  reproduces the published archive.
+- *Decoder-only training transfers nothing; encoder-side training does.*
+  Tuning the bottom 3 of 8 encoder layers full-rank is the best recipe on
+  the unrelated register (−14% relative on =agent5min=).
+- *Learning rate, replay and whole-model training don't help:* lr 1e-5 /
+  5e-5, replay 0.5 and =full= are all within noise of the whole-encoder row.
+- Full results, plus what the recipe is probably still missing (checkpoint
+  selection on a news-only dev set, 30–60 epochs with no augmentation, and
+  depth), are in §18 of [[][Voice vs. Domain]]. Raw numbers are in
+  =experiments/results/eval_whistle_finetune.json=.
+
 ** Preliminary decoder-only vs. decoder+encoder LoRA result (medium-streaming)
 
 5 min en-in recording, 75/25 stratified split: 81 train / 28 eval clips (69

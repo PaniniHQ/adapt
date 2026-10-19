@@ -182,3 +182,8 @@ pyrightconfig.json
 /lora_runs/
 /lora_work/
 .envrc
+# Whistle's float base checkpoint (~220 MB), re-downloadable from
+# Cactus-Compute/whistle -- see whistle/README.md.
+/whistle/checkpoints/
+# Downloaded Moonshine/Whisper runtime models (~1.9 GB) used by the eval scripts.
+/experiments/results/runtime_models/

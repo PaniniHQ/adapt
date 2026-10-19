@@ -52,6 +52,7 @@ MODELS = {
 LORA_CHECKPOINT_ROOT = REPO_ROOT / "lora_runs/voice_lora"
 FULL_CHECKPOINT_ROOT = REPO_ROOT / "lora_runs/voice_full"
 BOTTOM_FULL_CHECKPOINT_ROOT = REPO_ROOT / "lora_runs/voice_bottom_full"
+CLONE30S_CHECKPOINT_ROOT = REPO_ROOT / "lora_runs/voice_bottom_full_clone30s"
 LORA_MODELS = ["tiny", "medium"]
 LORA_VARIANTS = ["decoder", "decoder_encoder", "encoder_bottom"]
 LORA_LR = 5e-5
@@ -113,6 +114,21 @@ EXTRA_RUNS = [
     ("tiny", "encoder_full_cross_full", "tiny-encoder_full_cross_full-all-rr0-lr2e-05-ebn6", BOTTOM_FULL_CHECKPOINT_ROOT, 6, 8),
     ("tiny", "encoder_full_cross_full", "tiny-encoder_full_cross_full-all-rr0-lr1e-05-ebn6", BOTTOM_FULL_CHECKPOINT_ROOT, 6, 8),
     ("tiny", "encoder_full_cross_full", "tiny-encoder_full_cross_full-all-rr0-lr3e-05-ebn6", BOTTOM_FULL_CHECKPOINT_ROOT, 6, 8),
+    # 30s-real-reference cloned-voice ablation of the best tiny recipe
+    # (tiny-encoder_bottom_full-all-rr0-lr2e-05-ebn6 above): same recipe
+    # exactly (encoder_bottom_full, encoder_bottom_n=6, lr=2e-5,
+    # replay_ratio=0), same underlying ~199-sentence/~20min news-manifest
+    # text, but the training audio is Chatterbox-cloned from just a
+    # ~31s real reference (8 news clips) instead of actually recorded --
+    # see data/synthetic/voice_clone_30s/en-in and
+    # experiments/run_sweep.py's "voice_bottom_full_clone30s" SWEEPS entry.
+    ("tiny", "encoder_bottom_full", "tiny-encoder_bottom_full-clone30s-rr0-lr2e-05-ebn6", CLONE30S_CHECKPOINT_ROOT, 6, 8),
+    # Regularization follow-up to the clone30s failure above: same clone30s
+    # data/recipe, but replay_ratio=0.5 (the packaged default) instead of 0
+    # -- tests whether replay (already shown to rescue overfit LoRA recipes
+    # elsewhere in this project) also rescues this full-rank recipe from
+    # apparently overfitting the clone's synthetic-audio artifacts.
+    ("tiny", "encoder_bottom_full", "tiny-encoder_bottom_full-clone30s-rr0.5-lr2e-05-ebn6", CLONE30S_CHECKPOINT_ROOT, 6, 8),
 ]
 
 

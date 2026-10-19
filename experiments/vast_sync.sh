@@ -81,8 +81,34 @@ case "$cmd" in
         rsync -az --info=progress2 -e "ssh $SSH_OPTS" \
             "$REMOTE:$REMOTE_DIR/lora_runs/agent_instructions/" lora_runs/agent_instructions/ || true
         ;;
+    push-whistle)
+        # whistle/run_sweep.py: code + real recordings only (no synthetic
+        # data), plus the yodas replay blob and its re-tokenized text index
+        # (whistle/prepare_replay.py) for the one replay arm. The float
+        # Whistle base checkpoint downloads remote-side on first run.
+        ssh $SSH_OPTS "$REMOTE" "mkdir -p $REMOTE_DIR/lora_work"
+        rsync -az --info=progress2 -e "ssh $SSH_OPTS" \
+            --exclude .venv --exclude .git --exclude lora_work --exclude lora_runs \
+            --exclude __pycache__ --exclude '*.egg-info' --exclude data/synthetic \
+            --exclude android --exclude whistle/checkpoints --exclude experiments/results/runtime_models \
+            ./ "$REMOTE:$REMOTE_DIR/"
+        rsync -az --info=progress2 -e "ssh $SSH_OPTS" \
+            lora_work/replay.i16 lora_work/replay_text_index.json "$REMOTE:$REMOTE_DIR/lora_work/"
+        ;;
+    pull-whistle)
+        # Log, per-run summaries, runtime hypotheses and the exported .cact
+        # models (~17 MB each); no optimizer state or float checkpoints.
+        mkdir -p experiments/results lora_runs/whistle_voice
+        rsync -az --info=progress2 -e "ssh $SSH_OPTS" \
+            "$REMOTE:$REMOTE_DIR/experiments/results/whistle_voice_log.jsonl" \
+            experiments/results/whistle_voice_log.jsonl || true
+        rsync -az --info=progress2 -e "ssh $SSH_OPTS" \
+            --include '*/' --include 'summary.json' --include 'hyps_*.json' --include 'whistle.cact' \
+            --include 'stdout.log' --exclude '*' \
+            "$REMOTE:$REMOTE_DIR/lora_runs/whistle_voice/" lora_runs/whistle_voice/ || true
+        ;;
     *)
-        echo "usage: VAST_HOST=... VAST_PORT=... $0 {push|pull|pull-agent-instructions|pull-voice}" >&2
+        echo "usage: VAST_HOST=... VAST_PORT=... $0 {push|pull|pull-agent-instructions|pull-voice|push-whistle|pull-whistle}" >&2
         exit 1
         ;;
 esac

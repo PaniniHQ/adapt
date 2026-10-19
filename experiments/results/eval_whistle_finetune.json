@@ -1,0 +1,353 @@
+{
+  "runs": {
+    "base": {
+      "agent_eval5min": 0.1985981308411215,
+      "instruction": 0.208,
+      "mixed": 0.3833805476864967,
+      "question": 0.1702127659574468
+    },
+    "decoder_lora-lr1e-4-s0": {
+      "agent_eval5min": 0.2044392523364486,
+      "instruction": 0.232,
+      "mixed": 0.37488196411709157,
+      "question": 0.18439716312056736
+    },
+    "decoder_lora-lr1e-4-s1": {
+      "agent_eval5min": 0.2102803738317757,
+      "instruction": 0.248,
+      "mixed": 0.3937677053824363,
+      "question": 0.14184397163120568
+    },
+    "decoder_lora-lr1e-4-s2": {
+      "agent_eval5min": 0.2044392523364486,
+      "instruction": 0.232,
+      "mixed": 0.37582625118035884,
+      "question": 0.16312056737588654
+    },
+    "encoder_bottom_full-n3-lr2e-5-s0": {
+      "agent_eval5min": 0.16705607476635514,
+      "instruction": 0.144,
+      "mixed": 0.34844192634560905,
+      "question": 0.12056737588652482
+    },
+    "encoder_bottom_full-n3-lr2e-5-s1": {
+      "agent_eval5min": 0.1764018691588785,
+      "instruction": 0.096,
+      "mixed": 0.380547686496695,
+      "question": 0.12056737588652482
+    },
+    "encoder_bottom_full-n3-lr2e-5-s2": {
+      "agent_eval5min": 0.16822429906542055,
+      "instruction": 0.096,
+      "mixed": 0.3814919735599622,
+      "question": 0.12056737588652482
+    },
+    "encoder_bottom_full-n8-lr1e-5-s0": {
+      "agent_eval5min": 0.20794392523364486,
+      "instruction": 0.224,
+      "mixed": 0.37582625118035884,
+      "question": 0.1347517730496454
+    },
+    "encoder_bottom_full-n8-lr2e-5-rr0.5-s0": {
+      "agent_eval5min": 0.19742990654205608,
+      "instruction": 0.224,
+      "mixed": 0.3626062322946176,
+      "question": 0.16312056737588654
+    },
+    "encoder_bottom_full-n8-lr2e-5-s0": {
+      "agent_eval5min": 0.1985981308411215,
+      "instruction": 0.2,
+      "mixed": 0.3663833805476865,
+      "question": 0.1347517730496454
+    },
+    "encoder_bottom_full-n8-lr2e-5-s1": {
+      "agent_eval5min": 0.19742990654205608,
+      "instruction": 0.192,
+      "mixed": 0.3635505193578848,
+      "question": 0.1347517730496454
+    },
+    "encoder_bottom_full-n8-lr2e-5-s2": {
+      "agent_eval5min": 0.19509345794392524,
+      "instruction": 0.216,
+      "mixed": 0.3654390934844193,
+      "question": 0.11347517730496454
+    },
+    "encoder_bottom_full-n8-lr5e-5-s0": {
+      "agent_eval5min": 0.19626168224299065,
+      "instruction": 0.208,
+      "mixed": 0.3654390934844193,
+      "question": 0.14184397163120568
+    },
+    "encoder_lora-lr1e-4-s0": {
+      "agent_eval5min": 0.17990654205607476,
+      "instruction": 0.224,
+      "mixed": 0.3777148253068933,
+      "question": 0.1347517730496454
+    },
+    "encoder_lora-lr1e-4-s1": {
+      "agent_eval5min": 0.19742990654205608,
+      "instruction": 0.256,
+      "mixed": 0.3720491029272899,
+      "question": 0.1276595744680851
+    },
+    "encoder_lora-lr1e-4-s2": {
+      "agent_eval5min": 0.1822429906542056,
+      "instruction": 0.2,
+      "mixed": 0.352219074598678,
+      "question": 0.15602836879432624
+    },
+    "full-lr2e-5-s0": {
+      "agent_eval5min": 0.19742990654205608,
+      "instruction": 0.2,
+      "mixed": 0.37393767705382436,
+      "question": 0.15602836879432624
+    },
+    "lora_all-lr1e-4-s0": {
+      "agent_eval5min": 0.1939252336448598,
+      "instruction": 0.176,
+      "mixed": 0.3663833805476865,
+      "question": 0.1702127659574468
+    },
+    "lora_all-lr1e-4-s1": {
+      "agent_eval5min": 0.20794392523364486,
+      "instruction": 0.2,
+      "mixed": 0.34560906515580736,
+      "question": 0.1702127659574468
+    },
+    "lora_all-lr1e-4-s2": {
+      "agent_eval5min": 0.19976635514018692,
+      "instruction": 0.2,
+      "mixed": 0.3493862134088763,
+      "question": 0.1347517730496454
+    },
+    "lora_official-s0": {
+      "agent_eval5min": 0.20794392523364486,
+      "instruction": 0.2,
+      "mixed": 0.4636449480642115,
+      "question": 0.28368794326241137
+    },
+    "lora_official-s1": {
+      "agent_eval5min": 0.21378504672897197,
+      "instruction": 0.224,
+      "mixed": 0.46458923512747874,
+      "question": 0.28368794326241137
+    },
+    "lora_official-s2": {
+      "agent_eval5min": 0.2219626168224299,
+      "instruction": 0.208,
+      "mixed": 0.4636449480642115,
+      "question": 0.28368794326241137
+    }
+  },
+  "arms": {
+    "base": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 19.859813084112147,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 20.8,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 38.33805476864967,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 17.02127659574468,
+        "sd": 0.0
+      }
+    },
+    "decoder_lora-lr1e-4": {
+      "n": 3,
+      "agent_eval5min": {
+        "mean": 20.6386292834891,
+        "sd": 0.3372373067696395
+      },
+      "instruction": {
+        "mean": 23.733333333333334,
+        "sd": 0.9237604307034
+      },
+      "mixed": {
+        "mean": 38.14919735599622,
+        "sd": 1.0641574758814596
+      },
+      "question": {
+        "mean": 16.31205673758865,
+        "sd": 2.1276595744680833
+      }
+    },
+    "encoder_bottom_full-n3-lr2e-5": {
+      "n": 3,
+      "agent_eval5min": {
+        "mean": 17.05607476635514,
+        "sd": 0.5092171663014821
+      },
+      "instruction": {
+        "mean": 11.2,
+        "sd": 2.7712812921102032
+      },
+      "mixed": {
+        "mean": 37.01605288007554,
+        "sd": 1.8814786444920943
+      },
+      "question": {
+        "mean": 12.056737588652481,
+        "sd": 0.0
+      }
+    },
+    "encoder_bottom_full-n8-lr1e-5": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 20.794392523364486,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 22.400000000000002,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 37.582625118035885,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 13.47517730496454,
+        "sd": 0.0
+      }
+    },
+    "encoder_bottom_full-n8-lr2e-5-rr0.5": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 19.74299065420561,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 22.400000000000002,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 36.26062322946176,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 16.312056737588655,
+        "sd": 0.0
+      }
+    },
+    "encoder_bottom_full-n8-lr2e-5": {
+      "n": 3,
+      "agent_eval5min": {
+        "mean": 19.70404984423676,
+        "sd": 0.17844920930513344
+      },
+      "instruction": {
+        "mean": 20.266666666666666,
+        "sd": 1.2220201853215584
+      },
+      "mixed": {
+        "mean": 36.51243311299969,
+        "sd": 0.14424223150631954
+      },
+      "question": {
+        "mean": 12.76595744680851,
+        "sd": 1.2284048280630335
+      }
+    },
+    "encoder_bottom_full-n8-lr5e-5": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 19.626168224299064,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 20.8,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 36.54390934844193,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 14.184397163120568,
+        "sd": 0.0
+      }
+    },
+    "encoder_lora-lr1e-4": {
+      "n": 3,
+      "agent_eval5min": {
+        "mean": 18.652647975077883,
+        "sd": 0.9514635298185851
+      },
+      "instruction": {
+        "mean": 22.666666666666668,
+        "sd": 2.8095076674273978
+      },
+      "mixed": {
+        "mean": 36.73276676109538,
+        "sd": 1.338757967776944
+      },
+      "question": {
+        "mean": 13.947990543735225,
+        "sd": 1.476358864869598
+      }
+    },
+    "full-lr2e-5": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 19.74299065420561,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 20.0,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 37.39376770538244,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 15.602836879432624,
+        "sd": 0.0
+      }
+    },
+    "lora_all-lr1e-4": {
+      "n": 3,
+      "agent_eval5min": {
+        "mean": 20.054517133956388,
+        "sd": 0.7041721697829098
+      },
+      "instruction": {
+        "mean": 19.2,
+        "sd": 1.3856406460551032
+      },
+      "mixed": {
+        "mean": 35.37928863707901,
+        "sd": 1.1066034517624748
+      },
+      "question": {
+        "mean": 15.839243498817966,
+        "sd": 2.0473413801050557
+      }
+    },
+    "lora_official": {
+      "n": 3,
+      "agent_eval5min": {
+        "mean": 21.456386292834893,
+        "sd": 0.7041721697829098
+      },
+      "instruction": {
+        "mean": 21.066666666666666,
+        "sd": 1.2220201853215584
+      },
+      "mixed": {
+        "mean": 46.39597104186339,
+        "sd": 0.05451843901696219
+      },
+      "question": {
+        "mean": 28.368794326241137,
+        "sd": 0.0
+      }
+    }
+  }
+}
