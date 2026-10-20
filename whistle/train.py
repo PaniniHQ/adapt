@@ -16,12 +16,29 @@ sweep learned there:
                          and that layer's lane-mixing params); stem, final
                          encoder norm (unless --n covers every layer) and
                          decoder frozen. Moonshine tiny's best recipe.
+    decoder_full         every decoder-side parameter (decoder stack, engram
+                         tables + projections, token embedding, pe_gate);
+                         stem and encoder frozen
+    lora_all_engram      lora_all plus full-rank engram tables + projections
+                         and token embedding (for --shrink edits)
+    engram_only          only the engram tables + projections and the token
+                         embedding -- the parts --shrink's folding / bit
+                         edits touch; the decoder stack stays frozen
     full                 every parameter trainable
     base                 no training -- export the float base checkpoint as
                          a .cact and score it, to check this export path
                          reproduces the published whistle.cact
   (cactus-needle's own recipe, untouched, is run by run_sweep.py's
   lora_official arm via `needle whistle finetune`/`build` -- not here.)
+- --shrink applies one of whistle/shrink.py's size edits (engram slot
+  folding, dropping an engram site, decoder layer drops, lower bit widths
+  for the engram tables / embedding) before training, so the fine-tune
+  recovers what the edit cost. Trains (and QATs) at the edited widths; the
+  distillation teacher stays the published model. decoder_full is the
+  natural variant: the edits are all decoder-side.
+- --keep-layers prunes the encoder to a subset of its layers before
+  training (prune.py), and --kd-weight adds distillation from the unpruned
+  base model -- the single-speaker depth-pruning experiment.
 - Every variant trains a *delta* on top of frozen base weights
   (merged = base + delta, or base + scale*A@B for LoRA), so nothing ever
   decays or drifts toward zero instead of toward the pretrained model.
@@ -71,7 +88,8 @@ HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parent
 DEFAULT_CHECKPOINT = HERE / "checkpoints/whistle.safetensors"
 SAMPLE_RATE = 16000
-VARIANTS = ("decoder_lora", "encoder_lora", "lora_all", "encoder_bottom_full", "full", "base")
+VARIANTS = ("decoder_lora", "encoder_lora", "lora_all", "encoder_bottom_full", "encoder_bottom_engram",
+            "decoder_full", "engram_only", "lora_all_engram", "full", "base")
 LORA_TARGETS = ("q_proj", "k_proj", "v_proj", "gate_proj", "out_proj")
 # (max seconds, max tokens incl. bos/tag/eos) per bucket: every batch is
 # padded up to one of these three shapes, so JAX compiles each step at most
@@ -166,6 +184,29 @@ def collate(items, bucket, idx, batch_size, cfg, samples_of):
     return wav, lengths, tokens
 
 
+def augment(wav, lengths, rng):
+    """In-place waveform augmentation of a collated batch (training clips only): speed perturbation 0.9/1.0/1.1x
+    by resampling (skipped where the slower clip wouldn't fit the bucket), +-6 dB gain, and on half the rows
+    white noise at 15-35 dB SNR. Transcripts don't change, and the KD teacher hears the same augmented audio."""
+    for row in range(wav.shape[0]):
+        n = int(lengths[row])
+        if n == 0:
+            continue
+        s = wav[row, :n].copy()
+        f = rng.choice([0.9, 1.0, 1.1])
+        m = int(n / f)
+        if f != 1.0 and m <= wav.shape[1]:
+            s = np.interp(np.arange(m) * f, np.arange(n), s).astype(np.float32)
+        s = s * np.float32(10 ** (rng.uniform(-6, 6) / 20))
+        if rng.random() < 0.5:
+            power = float(np.mean(s ** 2)) + 1e-10
+            s = s + rng.normal(0, np.sqrt(power / 10 ** (rng.uniform(15, 35) / 10)), len(s)).astype(np.float32)
+        wav[row] = 0
+        wav[row, :len(s)] = np.clip(s, -1, 1)
+        lengths[row] = len(s)
+    return wav, lengths
+
+
 # ----------------------------------------------------------------------------
 # Trainable sites
 # ----------------------------------------------------------------------------
@@ -179,7 +220,13 @@ def site_spec(params, cfg, variant, n):
     full, lora = {}, []
     if variant == "full":
         full = {p: None for p in flat}
-    elif variant == "encoder_bottom_full":
+    elif variant == "engram_only":
+        full = {p: None for p in flat if p[0] in ("embedding",) or p[0].startswith("engrams_")}
+    elif variant == "decoder_full":
+        full = {p: None for p in flat if p[0] in ("stack", "embedding", "pe_gate") or p[0].startswith("engrams_")}
+    elif variant in ("encoder_bottom_full", "encoder_bottom_engram"):
+        if variant == "encoder_bottom_engram":  # + the vocabulary side a shrink edit touched
+            full = {p: None for p in flat if p[0] == "embedding" or p[0].startswith("engrams_")}
         if not 1 <= n <= cfg.enc_layers:
             raise SystemExit(f"--n must be in [1, {cfg.enc_layers}]")
         layer_mask = (np.arange(cfg.enc_layers) < n).astype(np.float32)
@@ -191,7 +238,10 @@ def site_spec(params, cfg, variant, n):
                 full[p] = layer_mask.reshape((-1,) + (1,) * (w.ndim - 1))
             elif n == cfg.enc_layers:  # final_norm: only when every layer is being tuned
                 full[p] = None
-    elif variant in ("decoder_lora", "encoder_lora", "lora_all"):
+    elif variant in ("decoder_lora", "encoder_lora", "lora_all", "lora_all_engram"):
+        if variant == "lora_all_engram":
+            full = {p: None for p in flat if p[0] == "embedding" or p[0].startswith("engrams_")}
+            variant = "lora_all"
         roots = {"decoder_lora": ("stack",), "encoder_lora": ("encoder",), "lora_all": ("encoder", "stack")}[variant]
         attn = ("self_attn",) if variant != "lora_all" else ("self_attn", "cross_attn")
         lora = [p for p, w in flat.items()
@@ -240,6 +290,23 @@ def parse_args(argv=None):
     p.add_argument("--patience", type=int, default=4)
     p.add_argument("--warmup", type=int, default=100)
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--keep-layers", default=None, metavar="I,J,...",
+                   help="prune the encoder to these original layer indices first (prune.py); pair with "
+                        "--variant encoder_bottom_full --n <count> to train every kept layer")
+    p.add_argument("--kd-weight", type=float, default=0.0,
+                   help="mix in KL to the unpruned base model's teacher-forced token distribution: "
+                        "loss = (1-w)*CE + w*KL (dev selection stays on CE)")
+    p.add_argument("--kd-temp", type=float, default=1.0)
+    p.add_argument("--feat-kd-weight", type=float, default=0.0,
+                   help="add this times the per-frame MSE between the student's and the unpruned base's encoder "
+                        "outputs (relative to the teacher's mean squared activation): a dense target on every "
+                        "80 ms frame, where token KD only gives one per output token")
+    p.add_argument("--shrink", default=None, metavar="JSON",
+                   help="a whistle/shrink.py variant spec applied before training, e.g. "
+                        "'{\"slots\": 2304, \"fold\": \"usage\", \"bits\": {\"engram_tables\": 1}}'")
+    p.add_argument("--augment", action="store_true", help="speed / gain / noise augmentation of training clips")
+    p.add_argument("--save-float", action="store_true",
+                   help="also write the trained float weights as float.safetensors, usable as a later --checkpoint")
     p.add_argument("--no-qat", action="store_true", help="train in float32 instead of through the W4A8 deploy numerics")
     p.add_argument("--checkpoint", default=str(DEFAULT_CHECKPOINT), help="float Whistle base (.safetensors)")
     p.add_argument("--output-dir", required=True)
@@ -266,7 +333,21 @@ def main(argv=None):
     os.makedirs(Path(args.checkpoint).parent, exist_ok=True)
     params, cfg = load_base(args.checkpoint)
     params = jax.tree.map(lambda a: np.asarray(a, np.float32), params)
+    teacher_params, teacher_cfg = params, cfg
+    if args.keep_layers:
+        import prune
+
+        params, cfg = prune.prune_encoder(params, cfg, prune.parse_keep(args.keep_layers, cfg.enc_layers))
+        print(f"encoder pruned to layers {args.keep_layers} ({cfg.enc_layers} of {teacher_cfg.enc_layers})")
     tokenizer = WhistleTokenizer()
+    if args.shrink:
+        import shrink
+
+        spec = json.loads(args.shrink)
+        params, cfg = shrink.build(spec, params, cfg, tokenizer)
+        deploy_quant.BIT_OVERRIDES.clear()
+        deploy_quant.BIT_OVERRIDES.update(spec.get("bits", {}))
+        print(f"shrink {spec}: slots {cfg.slots}, sites {cfg.sites}, dec layers {cfg.dec_layers}")
     print(f"backend {jax.default_backend()}  variant {args.variant}  qat {not args.no_qat}")
 
     summary = {"args": vars(args), "status": "running"}
@@ -311,20 +392,59 @@ def main(argv=None):
         if not args.no_qat:
             configure_deploy(act_bits=8, kv_bits=8)
         model = Whistle(cfg)
+        distil = args.kd_weight > 0 or args.feat_kd_weight > 0
+        if distil:
+            # the teacher is the unpruned base run through the same deploy numerics, i.e. the shipped model
+            teacher = Whistle(teacher_cfg)
+            teacher_dev = jax.device_put(deploy_quant.ste_params(teacher_params, overrides={}) if not args.no_qat
+                                         else teacher_params)
 
-        def loss_fn(train, wav, lengths, tokens):
+        def student_logits(train, wav, lengths, tokens):
             p = merged(train)
             if not args.no_qat:
                 p = deploy_quant.ste_params(p)
-            logits = model.apply({"params": p}, wav, lengths, tokens[:, :-1], quant=not args.no_qat)
+            return model.apply({"params": p}, wav, lengths, tokens[:, :-1], quant=not args.no_qat)
+
+        def loss_fn(train, wav, lengths, tokens):
+            logits = student_logits(train, wav, lengths, tokens)
             targets = tokens[:, 1:]
             mask = targets != cfg.pad
             ce = optax.softmax_cross_entropy_with_integer_labels(logits, targets)
             return (ce * mask).sum(), mask.sum()
 
         def mean_loss(train, wav, lengths, tokens):
-            total, count = loss_fn(train, wav, lengths, tokens)
-            return total / jnp.maximum(count, 1)
+            if not distil:
+                total, count = loss_fn(train, wav, lengths, tokens)
+                return total / jnp.maximum(count, 1)
+            q = not args.no_qat
+            p = merged(train)
+            if q:
+                p = deploy_quant.ste_params(p)
+            enc, frames = model.apply({"params": p}, wav, lengths, q, method=Whistle.encode)
+            logits = model.apply({"params": p}, tokens[:, :-1], enc, frames, q, method=Whistle.logits)
+            targets = tokens[:, 1:]
+            mask = targets != cfg.pad
+            count = jnp.maximum(mask.sum(), 1)
+            ce = (optax.softmax_cross_entropy_with_integer_labels(logits, targets) * mask).sum() / count
+            t_enc, _ = teacher.apply({"params": teacher_dev}, wav, lengths, q, method=Whistle.encode)
+            t_enc = jax.lax.stop_gradient(t_enc)
+            loss = (1 - args.kd_weight) * ce
+            if args.kd_weight > 0:
+                t_logits = jax.lax.stop_gradient(teacher.apply({"params": teacher_dev}, tokens[:, :-1], t_enc,
+                                                               frames, q, method=Whistle.logits))
+                T = args.kd_temp
+                t_prob = jax.nn.softmax(t_logits / T, -1)
+                kl = (t_prob * (jax.nn.log_softmax(t_logits / T, -1) - jax.nn.log_softmax(logits / T, -1))).sum(-1)
+                loss = loss + args.kd_weight * (kl * mask).sum() / count * T * T
+            if args.feat_kd_weight > 0:
+                valid = (jnp.arange(enc.shape[1]) < frames[:, None])[..., None].astype(jnp.float32)
+                # filler rows (all-pad targets) are copies of row 0; weight frames by whether the row is real
+                valid = valid * (mask.sum(-1) > 0)[:, None, None]
+                n = jnp.maximum(valid.sum() * enc.shape[-1], 1)
+                err = ((enc.astype(jnp.float32) - t_enc.astype(jnp.float32)) ** 2 * valid).sum() / n
+                scale = ((t_enc.astype(jnp.float32) ** 2) * valid).sum() / n
+                loss = loss + args.feat_kd_weight * err / jnp.maximum(scale, 1e-6)
+            return loss
 
         schedule = lambda step: args.lr * jnp.minimum(1.0, (step + 1) / max(args.warmup, 1))
         optimizer = optax.chain(optax.clip_by_global_norm(1.0), optax.adamw(schedule, weight_decay=0.0))
@@ -374,8 +494,10 @@ def main(argv=None):
             for k in order:
                 is_replay, (b, idx) = batches[k]
                 its, samples_of = (replay.items, replay.samples) if is_replay else (items, dom_samples)
-                train, opt_state, loss = train_step(train, opt_state,
-                                                    *collate(its, b, idx, args.batch_size, cfg, samples_of))
+                wav, lengths, tokens = collate(its, b, idx, args.batch_size, cfg, samples_of)
+                if args.augment and not is_replay:
+                    wav, lengths = augment(wav, lengths, rng)
+                train, opt_state, loss = train_step(train, opt_state, wav, lengths, tokens)
                 step += 1
                 if step % args.eval_every == 0 or step == args.max_steps:
                     d, g = dev_loss(train, items, dev_batches, dom_samples), gen_loss(train)
@@ -398,10 +520,18 @@ def main(argv=None):
         print(f"best step {best_step}: dev {baseline_dev:.4f} -> {best_dev:.4f}", flush=True)
         final_params = jax.device_get(merged(jax.device_put(best_train)))
 
+    if args.save_float:
+        if args.keep_layers or args.shrink:
+            raise SystemExit("--save-float only for unpruned, unshrunk runs (the saved config is the checkpoint's)")
+        from needle.model.checkpoints import read_checkpoint, write_checkpoint
+
+        write_checkpoint(out_dir / "float.safetensors",
+                         {"params": jax.tree_util.tree_map(np.asarray, final_params),
+                          "config": read_checkpoint(args.checkpoint)["config"]})
     cact = out_dir / "whistle.cact"
     info = deploy_quant.export(final_params, cfg, tokenizer, cact)
     print(f"exported {cact} ({info['bytes'] / 1e6:.2f} MB)", flush=True)
-    if args.variant == "base":
+    if args.variant == "base" and not args.keep_layers and not args.shrink:
         from needle.agent import fetch
 
         same, total, same_size = deploy_quant.compare_to_published(cact, fetch.fetch_weights(fetch.WHISTLE))

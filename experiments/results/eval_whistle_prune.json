@@ -1,0 +1,528 @@
+{
+  "runs": {
+    "base": {
+      "agent_eval5min": 0.1985981308411215,
+      "instruction": 0.208,
+      "mixed": 0.3833805476864967,
+      "question": 0.1702127659574468
+    },
+    "base-k2": {
+      "agent_eval5min": 1.905373831775701,
+      "instruction": 1.832,
+      "mixed": 2.036827195467422,
+      "question": 3.4397163120567376
+    },
+    "base-k4": {
+      "agent_eval5min": 1.1214953271028036,
+      "instruction": 1.128,
+      "mixed": 1.3758262511803587,
+      "question": 1.0780141843971631
+    },
+    "base-k6": {
+      "agent_eval5min": 0.8200934579439252,
+      "instruction": 0.768,
+      "mixed": 0.8319169027384324,
+      "question": 0.5602836879432624
+    },
+    "ce-k2-lr5e-5-s0": {
+      "agent_eval5min": 1.9427570093457944,
+      "instruction": 1.6,
+      "mixed": 1.279508970727101,
+      "question": 1.326241134751773
+    },
+    "ce-k4-lr5e-5-s0": {
+      "agent_eval5min": 1.2581775700934579,
+      "instruction": 1.288,
+      "mixed": 1.0755429650613786,
+      "question": 0.9574468085106383
+    },
+    "ce-k6-lr5e-5-s0": {
+      "agent_eval5min": 0.5595794392523364,
+      "instruction": 0.376,
+      "mixed": 0.6052880075542965,
+      "question": 0.28368794326241137
+    },
+    "fkd-k2-lr5e-5-s0": {
+      "agent_eval5min": 1.4871495327102804,
+      "instruction": 1.488,
+      "mixed": 1.4230406043437205,
+      "question": 1.3687943262411348
+    },
+    "fkd-k4-full-lr2e-5-s0": {
+      "agent_eval5min": 1.2628504672897196,
+      "instruction": 1.336,
+      "mixed": 1.012275731822474,
+      "question": 0.75177304964539
+    },
+    "fkd-k4-fw4-lr5e-5-s0": {
+      "agent_eval5min": 0.9404205607476636,
+      "instruction": 0.776,
+      "mixed": 0.8999055712936733,
+      "question": 0.6808510638297872
+    },
+    "fkd-k4-lr5e-5-rr0.5-s0": {
+      "agent_eval5min": 0.9719626168224299,
+      "instruction": 0.744,
+      "mixed": 1.065155807365439,
+      "question": 0.524822695035461
+    },
+    "fkd-k4-lr5e-5-s0": {
+      "agent_eval5min": 1.3329439252336448,
+      "instruction": 0.872,
+      "mixed": 1.045325779036827,
+      "question": 0.9645390070921985
+    },
+    "fkd-k5-lr5e-5-s0": {
+      "agent_eval5min": 0.6997663551401869,
+      "instruction": 0.512,
+      "mixed": 0.7809254013220018,
+      "question": 0.49645390070921985
+    },
+    "fkd-k6-fw4-lr5e-5-s0": {
+      "agent_eval5min": 0.42757009345794394,
+      "instruction": 0.224,
+      "mixed": 0.5231350330500472,
+      "question": 0.22695035460992907
+    },
+    "fkd-k6-lr5e-5-rr0.5-s0": {
+      "agent_eval5min": 0.39953271028037385,
+      "instruction": 0.28,
+      "mixed": 0.5382436260623229,
+      "question": 0.2695035460992908
+    },
+    "fkd-k6-lr5e-5-s0": {
+      "agent_eval5min": 0.4310747663551402,
+      "instruction": 0.296,
+      "mixed": 0.5288007554296507,
+      "question": 0.22695035460992907
+    },
+    "fkd-k7-lr5e-5-s0": {
+      "agent_eval5min": 0.3014018691588785,
+      "instruction": 0.28,
+      "mixed": 0.4806421152030217,
+      "question": 0.19858156028368795
+    },
+    "kd-k2-lr5e-5-s0": {
+      "agent_eval5min": 1.52803738317757,
+      "instruction": 1.144,
+      "mixed": 1.4768649669499527,
+      "question": 2.425531914893617
+    },
+    "kd-k4-lr5e-5-s0": {
+      "agent_eval5min": 1.2231308411214954,
+      "instruction": 0.944,
+      "mixed": 1.0472143531633618,
+      "question": 1.099290780141844
+    },
+    "kd-k6-lr5e-5-s0": {
+      "agent_eval5min": 0.4976635514018692,
+      "instruction": 0.36,
+      "mixed": 0.6062322946175638,
+      "question": 0.3191489361702128
+    }
+  },
+  "meta": {
+    "base": {},
+    "base-k2": {},
+    "base-k4": {},
+    "base-k6": {},
+    "ce-k2-lr5e-5-s0": {},
+    "ce-k4-lr5e-5-s0": {},
+    "ce-k6-lr5e-5-s0": {},
+    "fkd-k2-lr5e-5-s0": {},
+    "fkd-k4-full-lr2e-5-s0": {},
+    "fkd-k4-fw4-lr5e-5-s0": {},
+    "fkd-k4-lr5e-5-rr0.5-s0": {},
+    "fkd-k4-lr5e-5-s0": {},
+    "fkd-k5-lr5e-5-s0": {},
+    "fkd-k6-fw4-lr5e-5-s0": {},
+    "fkd-k6-lr5e-5-rr0.5-s0": {},
+    "fkd-k6-lr5e-5-s0": {},
+    "fkd-k7-lr5e-5-s0": {},
+    "kd-k2-lr5e-5-s0": {},
+    "kd-k4-lr5e-5-s0": {},
+    "kd-k6-lr5e-5-s0": {}
+  },
+  "arms": {
+    "base": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 19.859813084112147,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 20.8,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 38.33805476864967,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 17.02127659574468,
+        "sd": 0.0
+      }
+    },
+    "base-k2": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 190.5373831775701,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 183.20000000000002,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 203.6827195467422,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 343.97163120567376,
+        "sd": 0.0
+      }
+    },
+    "base-k4": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 112.14953271028037,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 112.79999999999998,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 137.58262511803588,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 107.80141843971631,
+        "sd": 0.0
+      }
+    },
+    "base-k6": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 82.00934579439252,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 76.8,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 83.19169027384325,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 56.02836879432624,
+        "sd": 0.0
+      }
+    },
+    "ce-k2-lr5e-5": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 194.27570093457945,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 160.0,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 127.9508970727101,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 132.6241134751773,
+        "sd": 0.0
+      }
+    },
+    "ce-k4-lr5e-5": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 125.81775700934578,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 128.8,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 107.55429650613786,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 95.74468085106383,
+        "sd": 0.0
+      }
+    },
+    "ce-k6-lr5e-5": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 55.95794392523364,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 37.6,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 60.52880075542964,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 28.368794326241137,
+        "sd": 0.0
+      }
+    },
+    "fkd-k2-lr5e-5": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 148.71495327102804,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 148.8,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 142.30406043437205,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 136.8794326241135,
+        "sd": 0.0
+      }
+    },
+    "fkd-k4-full-lr2e-5": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 126.28504672897196,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 133.6,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 101.2275731822474,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 75.177304964539,
+        "sd": 0.0
+      }
+    },
+    "fkd-k4-fw4-lr5e-5": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 94.04205607476635,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 77.60000000000001,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 89.99055712936733,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 68.08510638297872,
+        "sd": 0.0
+      }
+    },
+    "fkd-k4-lr5e-5-rr0.5": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 97.19626168224299,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 74.4,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 106.5155807365439,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 52.4822695035461,
+        "sd": 0.0
+      }
+    },
+    "fkd-k4-lr5e-5": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 133.29439252336448,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 87.2,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 104.53257790368271,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 96.45390070921985,
+        "sd": 0.0
+      }
+    },
+    "fkd-k5-lr5e-5": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 69.9766355140187,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 51.2,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 78.09254013220018,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 49.645390070921984,
+        "sd": 0.0
+      }
+    },
+    "fkd-k6-fw4-lr5e-5": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 42.757009345794394,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 22.400000000000002,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 52.313503305004716,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 22.69503546099291,
+        "sd": 0.0
+      }
+    },
+    "fkd-k6-lr5e-5-rr0.5": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 39.953271028037385,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 28.000000000000004,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 53.82436260623229,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 26.95035460992908,
+        "sd": 0.0
+      }
+    },
+    "fkd-k6-lr5e-5": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 43.10747663551402,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 29.599999999999998,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 52.880075542965066,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 22.69503546099291,
+        "sd": 0.0
+      }
+    },
+    "fkd-k7-lr5e-5": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 30.140186915887853,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 28.000000000000004,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 48.064211520302166,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 19.858156028368796,
+        "sd": 0.0
+      }
+    },
+    "kd-k2-lr5e-5": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 152.803738317757,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 114.39999999999999,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 147.68649669499527,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 242.55319148936172,
+        "sd": 0.0
+      }
+    },
+    "kd-k4-lr5e-5": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 122.31308411214954,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 94.39999999999999,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 104.72143531633617,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 109.92907801418438,
+        "sd": 0.0
+      }
+    },
+    "kd-k6-lr5e-5": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 49.76635514018692,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 36.0,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 60.62322946175638,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 31.914893617021278,
+        "sd": 0.0
+      }
+    }
+  }
+}

@@ -248,6 +248,167 @@ over 3 seeds):
   depth), are in §18 of [[][Voice vs. Domain]]. Raw numbers are in
   =experiments/results/eval_whistle_finetune.json=.
 
+** Whistle encoder pruning for one speaker (negative result)
+
+The question: if the model only ever hears one speaker, can whole encoder
+layers be dropped and then recovered by fine-tuning on that speaker, to get
+a smaller and faster Whistle at the same WER on their voice?
+- *Setup:* same data and evals as the fine-tuning section above.
+- *Recipe:* prune the encoder to k of 8 layers (=whistle/prune.py=), then
+  train every kept layer on the ~17 min of =news=.
+- *Losses compared:*
+  - plain CE
+  - CE + token-level distillation from the unpruned model
+  - those plus encoder-output distillation (match the full encoder on every
+    80 ms frame)
+- *Runs:* 22 on a rented RTX 3090, about $0.90.
+
+Only depth can be cut without changing the Cactus runtime. Width, heads and
+conv size are shared with the decoder or hard-coded. Kept layers per depth
+were chosen by greedy backward elimination on teacher-forced loss.
+
+WER % through Whistle's runtime, best recipe per depth (encoder-output
+distillation), single seed:
+
+|--------------------+-------+-------+-----------+-------------+----------|
+| Encoder layers     |    MB | mixed | agent5min | encoder RTF | e2e RTF  |
+|--------------------+-------+-------+-----------+-------------+----------|
+| 8 (base)           | 16.92 | 38.34 |     19.86 |      0.0225 | 0.0570   |
+| 7 (drop 6)         | 16.39 | 48.06 |     30.14 |      0.0209 | 0.0564   |
+| 6 (0,1,2,3,4,7)    | 15.86 | 52.31 |     42.76 |      0.0192 | 0.0561   |
+| 5 (0–4)            | 15.32 | 78.09 |     69.98 |      0.0175 | 0.0560   |
+| 4 (0,1,2,4)        | 14.79 | 89.99 |     94.04 |      0.0158 | 0.0656   |
+| 2 (0,7)            | 13.73 | 142.3 |    148.71 |      0.0139 | —        |
+|--------------------+-------+-------+-----------+-------------+----------|
+
+- *Dropping even one layer costs ~10pp after recovery.* Every depth below 8
+  is far worse on your own voice, at every loss. 17 minutes of one speaker
+  isn't enough to relearn what a layer did.
+- *Encoder-output distillation is the only loss that keeps improving*
+  (best step 1500–3000 vs. 200–400 for CE / token-KD, which overfit).
+  - At 6 layers it cuts mixed from 60.5 to 52.3.
+  - At 4 layers with a 4× frame weight, it hit the 3000-step cap still
+    improving.
+  - Replay and training the decoder too don't help.
+- *Size and speed gains are small.*
+  - Each encoder layer is only ~0.53 MB (the encoder is 22% of the archive;
+    the engram tables and embedding are 45%).
+  - The encoder is ~40% of CPU time, so 6 layers should save ~6% end to end.
+    Measured is ≤2%, probably because the worse hypotheses decode more
+    tokens. TTFT drops 58 → 52 ms at 6 layers. The 4-layer model is slower
+    overall because its garbled output decodes longer.
+- Raw numbers: =experiments/results/eval_whistle_prune.json=,
+  =whistle_prune_log.jsonl=, =whistle_prune_speed.json= (CPU, 8 cores,
+  median of 3 rounds) and =lora_runs/whistle_prune_probe/= (no-training
+  probes). Details are in §19 of [[][Voice vs. Domain]].
+
+** Whistle round 2: voice that transfers, and small + voice
+
+Same isolation test as round 1: train on ~29 min of =news= only, score on
+=mixed= / =agent_eval5min= (no shared vocabulary), so gains there are
+voice, not domain. New: token KD from the published model (=--kd-weight 0.5=),
+waveform augmentation (=--augment=: speed 0.9/1.0/1.1, ±6 dB, noise at
+15-35 dB SNR), whisper-small pseudo-labels, and two-stage voice-then-shrink
+training (=--save-float=, then =--checkpoint=). =run_sweep.py --sweep voice2=.
+40 runs on two rented RTX 3090s plus 20 =.cact= splices, ~$1.95.
+
+WER %, mean ± sd over seeds (n):
+
+|---------------------------------------------------+-------+---+-------------+-------------|
+| Model                                             |    MB | n | mixed       | agent5min   |
+|---------------------------------------------------+-------+---+-------------+-------------|
+| base                                              | 16.92 | 1 | 38.34       | 19.86       |
+| round 1: bottom 3 encoder layers, CE              | 16.92 | 3 | 37.02 ±1.88 | 17.06 ±0.51 |
+| bottom 3 + KD                                     | 16.92 | 3 | 35.44 ±0.48 | 17.41 ±0.20 |
+| *bottom 3 + KD + augmentation*                    | 16.92 | 5 | 34.03 ±0.66 | 16.99 ±0.13 |
+| whole model + KD + augmentation                   | 16.92 | 2 | 33.90       | 19.69       |
+| bottom 3 + KD, whisper-small labels               | 16.92 | 1 | 35.41       | 17.64       |
+|---------------------------------------------------+-------+---+-------------+-------------|
+| 11.19 MB shrink recovery alone (news + agent)     | 11.19 | 3 | 38.46 ±0.38 | 18.77 ±0.70 |
+| 11.19 MB, shrink + voice jointly, news only       | 11.19 | 2 | 42.68       | 19.57       |
+| 11.19 MB, splice voice layers in                  | 11.19 | 9 | 37.36 ±0.93 | 18.48 ±0.51 |
+| *11.19 MB, two stages: voice, then recovery*      | 11.19 | 2 | 36.78 ±0.73 | 17.29 ±0.50 |
+| *16.92 MB, whole + KD (news + agent) + splice*    | 16.92 | 9 | 32.43 ±1.09 | 16.94 ±0.53 |
+| 9.99 MB, two stages                               |  9.99 | 1 | 41.45       | 20.33       |
+|---------------------------------------------------+-------+---+-------------+-------------|
+
+- *Voice transfers once KD and augmentation are combined.* The bottom 3
+  encoder layers, trained on news alone: -4.3pp mixed, -2.9pp agent5min,
+  with the smallest seed spread of any recipe. Augmentation without KD
+  doesn't help (37.6).
+- *Pseudo-labels work.* whisper-small's transcripts (8.5% WER) matched the
+  real ones, so the voice step can run on untranscribed device audio.
+- *Small + voice: voice first, then shrink.* The shrink needs audio in your
+  text domain to recover, and the voice layers need your voice. Two stages
+  give 36.8 / 17.3 at 11.19 MB, beating the 16.92 MB base on both. Doing
+  both at once on news fails. 9.99 MB doesn't keep the voice gain.
+- *The voice layers are portable.* Writing the 3 trained encoder layers'
+  records into another fine-tuned =.cact= (no training) gives the best
+  Whistle numbers so far: 32.4 / 16.9 at full size.
+- Raw: =experiments/results/whistle_voice2_log.jsonl=,
+  =eval_whistle_voice2.json=, =eval_whistle_splice.json=; report §21.
+
+** Whistle vocabulary-side shrink for one user
+
+The encoder can't be cut (above), but 45% of the archive is the vocabulary
+side: two engram n-gram memories (4.7 MB, hashed 2/3-gram tables feeding
+decoder layers 3 and 7) and the token embedding (2.1 MB). One user needs
+only part of that vocabulary. The question: shrink it, then fine-tune back
+to the base model's WER on your voice.
+- *Shrink levers (=whistle/shrink.py=, no training):*
+  - fold each engram table from 18432 to N slots (slot % N), merging rows by
+    usage, with counts from your domain text plus general English text
+  - lower bit widths (engram tables 1-bit, embedding 2-bit)
+  - drop decoder layers (ranked by teacher-forced CE; 2 and 4 hurt least)
+- *Training:* ~29 min of =news= + =custom_agent_instructions/train= audio.
+  Token distillation from the published model (KD 0.5, or 1.0 = no CE),
+  optional general-English replay 0.5, QAT at the shrunk widths.
+- *Runs:* 27 CPU probes and 15 training runs on a rented RTX A5000
+  (~$1.60 including two failed hosts).
+
+WER %, single seed (instruction/question are only 12/16 clips):
+
+|------------------------------------------+-------+-------+-----------+-------+-------|
+| Model / training                         |    MB | mixed | agent5min | instr | quest |
+|------------------------------------------+-------+-------+-----------+-------+-------|
+| base (no training)                       | 16.92 |  38.3 |      19.9 |  20.8 |  17.0 |
+| full size, whole model + KD              | 16.92 |  34.5 |      20.1 |  14.4 |  12.8 |
+| full size, decoder + KD                  | 16.92 |  39.9 |      20.4 |  24.8 |  14.2 |
+|------------------------------------------+-------+-------+-----------+-------+-------|
+| 11.19 MB untrained                       | 11.19 |  44.2 |      23.1 |  24.0 |  17.0 |
+|   LoRA everywhere + engram/emb, KD       | 11.19 |  38.1 |      18.7 |  27.2 |  16.3 |
+|   decoder, pure KD + replay              | 11.19 |  40.3 |      20.6 |  20.8 |  16.3 |
+|   whole model + KD                       | 11.19 |  41.6 |      20.1 |  23.2 |  18.4 |
+|   whole model + KD + replay              | 11.19 |  40.1 |      20.3 |  25.6 |  17.7 |
+|   engram/emb only, pure KD + replay      | 11.19 |  41.8 |      20.9 |  20.8 |  16.3 |
+|   decoder + KD                           | 11.19 |  44.4 |      21.1 |  22.4 |  19.2 |
+|------------------------------------------+-------+-------+-----------+-------+-------|
+| 9.99 MB untrained (also drop dec 2, 4)   |  9.99 |  45.9 |      24.8 |  24.0 |  19.9 |
+|   whole model + KD                       |  9.99 |  39.1 |      21.3 |  26.4 |  16.3 |
+|   whole model + KD + replay              |  9.99 |  43.1 |      20.6 |  25.6 |  16.3 |
+|   decoder + KD (± replay, pure KD)       |  9.99 | 44–46 |     22–23 | 26–30 | 17–20 |
+|------------------------------------------+-------+-------+-----------+-------+-------|
+
+- *11.19 MB (−34%) holds base WER on your voice* with LoRA on every site
+  plus trainable engram/embedding: 38.1 mixed, 18.7 agent5min. Instruction
+  is worse (27.2), but that's 12 clips.
+- *Train the whole model, not just the decoder.* Decoder-only CE on 29 min
+  overfits (dev loss falls, mixed WER rises). Pure KD + replay was the only
+  decoder-only recipe that got close (40.3).
+- *The full-size whole-model run is the best Whistle result so far*
+  (34.5 mixed vs. round 1's 35.4). This one isn't a clean voice-only
+  result: training included agent-instruction audio (disjoint from
+  agent5min, but same register), though agent5min didn't move.
+- *Usage-weighted folding beats a plain mean*, and folding with the eval
+  text itself (an oracle) is better still. Your own text is a real lever
+  for this.
+- *Smaller isn't faster, except for decoder depth.* CPU end-to-end RTF:
+  11.19 MB runs the same as the unshrunk fine-tune (0.055). The 9.99 MB
+  model, two decoder layers fewer, decodes 21% faster (0.049, 1.12×).
+- Raw numbers: =experiments/results/eval_whistle_shrink.json=,
+  =eval_whistle_shrink_probe.json=, =whistle_shrink_log.jsonl=,
+  =whistle_shrink_speed.json=. Details are in §20 of [[][Voice vs. Domain]].
+
 ** Preliminary decoder-only vs. decoder+encoder LoRA result (medium-streaming)
 
 5 min en-in recording, 75/25 stratified split: 81 train / 28 eval clips (69

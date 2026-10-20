@@ -24,26 +24,45 @@ from __future__ import annotations
 import numpy as np
 
 HIGH_BITS, LOW_BITS = 4, 2
+TERNARY = 5  # the .cact record width for ternary (3-level) CQ; quantize.TERNARY_BITS is its codebook key
+
+# Per-group width overrides for shrink experiments, e.g. {"embedding": 2, "engram_tables": 1}. Groups are
+# "embedding" and "engram_tables" (the n-gram hash tables, not their key/value projections). Empty = published.
+BIT_OVERRIDES: dict[str, int] = {}
 
 
-def leaf_bits(name: str) -> int:
-    """Bits for a quantized leaf, by its '/'-joined param path (or export tensor name)."""
+def leaf_group(name: str) -> str | None:
+    if name in ("embedding/embedding", "embedding"):
+        return "embedding"
+    if name.endswith(".tables") or (name.startswith("engrams_") and name.endswith("/embedding")):
+        return "engram_tables"
+    return None
+
+
+def leaf_bits(name: str, overrides=None) -> int:
+    """Bits for a quantized leaf, by its '/'-joined param path (or export tensor name).
+    overrides defaults to BIT_OVERRIDES; pass {} for the published widths (e.g. the distillation teacher)."""
+    group = leaf_group(name)
+    overrides = BIT_OVERRIDES if overrides is None else overrides
+    if group in overrides:
+        return overrides[group]
     last = name.replace(".", "/").split("/")
-    if name in ("embedding/embedding", "embedding") or any(p.startswith("mhc_phi") for p in last):
+    if group == "embedding" or any(p.startswith("mhc_phi") for p in last):
         return HIGH_BITS
     return LOW_BITS
 
 
-def ste_params(params, group_size=128):
+def ste_params(params, group_size=128, overrides=None):
     """Fake-quantize every CQ leaf at its published width, straight-through gradients."""
     import jax
     import jax.numpy as jnp
-    from needle.model.quantize import _is_quant_leaf, _reduces_second_last, cq_ste, leaf_name
+    from needle.model.quantize import TERNARY_BITS, _is_quant_leaf, _reduces_second_last, cq_ste, leaf_name
 
     def q(path, leaf):
         if not _is_quant_leaf(path, leaf):
             return leaf
-        bits = leaf_bits(leaf_name(path))
+        bits = leaf_bits(leaf_name(path), overrides)
+        bits = TERNARY_BITS if bits == TERNARY else bits
         if _reduces_second_last(path):
             return jnp.swapaxes(cq_ste(jnp.swapaxes(leaf, -1, -2), bits, group_size), -1, -2)
         return cq_ste(leaf, bits, group_size)
@@ -53,10 +72,11 @@ def ste_params(params, group_size=128):
 
 def _cq_pack(w, bits, group):
     # export._cq_pack with its `bits != WEIGHT_BITS` guard removed; everything else is bit-width generic.
+    # Ternary (bits=TERNARY) is stored as signed 2-bit crumbs: trit indices 0, 1, 2 -> codes 3, 0, 1.
     from needle.model.export import _nearest_idx, _pack_lsb
-    from needle.model.quantize import _cq_codebook_np, _cq_hadamard_np
+    from needle.model.quantize import TERNARY_BITS, _cq_codebook_np, _cq_hadamard_np
 
-    cb, H = _cq_codebook_np(bits, group), _cq_hadamard_np(group)
+    cb, H = _cq_codebook_np(TERNARY_BITS if bits == TERNARY else bits, group), _cq_hadamard_np(group)
     out, D = w.shape
     pad = (-D) % group
     wp = np.pad(w, ((0, 0), (0, pad))) if pad else w
@@ -64,6 +84,8 @@ def _cq_pack(w, bits, group):
     rot = g @ H
     norm = np.sqrt((rot ** 2).sum(-1, keepdims=True))
     idx = _nearest_idx(rot / np.maximum(norm, 1e-12), cb).reshape(out, wp.shape[1])
+    if bits == TERNARY:
+        return _pack_lsb(np.array([3, 0, 1], np.uint8)[idx], 2), norm[:, :, 0].astype(np.float16)
     return _pack_lsb(idx, bits), norm[:, :, 0].astype(np.float16)
 
 

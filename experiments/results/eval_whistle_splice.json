@@ -1,0 +1,185 @@
+{
+  "note": "Record splice: encoder layers 0-2 (+ stacked mhc tensors) of n3-kd-aug-s{d} (lora_runs/whistle_voice2, news only) written into a shrink-sweep .cact (eng{b} = s2304-1bit-emb2-lora-eng-kd seed b, 11.19 MB; ref{b} = ref-full-kd seed b, 16.92 MB; dd24 = s2304-1bit-emb2-dd24-full-kd s0; eng-n3kd uses n3-kd-s0, no augmentation). Quick-normalizer WER %.",
+  "runs": {
+    "dd24-aug": {
+      "mixed": 40.8876298394712,
+      "agent_eval5min": 21.378504672897197,
+      "instruction": 20.8,
+      "question": 19.148936170212767,
+      "mb": 9.986479
+    },
+    "eng0-aug0": {
+      "mixed": 37.29933899905571,
+      "agent_eval5min": 17.873831775700936,
+      "instruction": 24.0,
+      "question": 15.602836879432624,
+      "mb": 11.188207
+    },
+    "eng-n3kd": {
+      "mixed": 39.18791312559018,
+      "agent_eval5min": 17.523364485981308,
+      "instruction": 24.8,
+      "question": 16.312056737588655,
+      "mb": 11.188207
+    },
+    "eng0-aug1": {
+      "mixed": 35.88290840415486,
+      "agent_eval5min": 18.457943925233643,
+      "instruction": 24.0,
+      "question": 15.602836879432624,
+      "mb": 11.188207
+    },
+    "eng0-aug2": {
+      "mixed": 36.73276676109538,
+      "agent_eval5min": 18.10747663551402,
+      "instruction": 24.8,
+      "question": 17.02127659574468,
+      "mb": 11.188207
+    },
+    "eng1-aug0": {
+      "mixed": 36.92162417374882,
+      "agent_eval5min": 18.22429906542056,
+      "instruction": 20.0,
+      "question": 18.439716312056735,
+      "mb": 11.188207
+    },
+    "eng1-aug1": {
+      "mixed": 38.243626062322946,
+      "agent_eval5min": 18.10747663551402,
+      "instruction": 20.0,
+      "question": 16.312056737588655,
+      "mb": 11.188207
+    },
+    "eng1-aug2": {
+      "mixed": 36.54390934844193,
+      "agent_eval5min": 19.27570093457944,
+      "instruction": 20.0,
+      "question": 17.73049645390071,
+      "mb": 11.188207
+    },
+    "eng2-aug0": {
+      "mixed": 37.6770538243626,
+      "agent_eval5min": 18.22429906542056,
+      "instruction": 18.4,
+      "question": 14.184397163120568,
+      "mb": 11.188207
+    },
+    "eng2-aug1": {
+      "mixed": 38.243626062322946,
+      "agent_eval5min": 19.158878504672895,
+      "instruction": 17.599999999999998,
+      "question": 15.602836879432624,
+      "mb": 11.188207
+    },
+    "eng2-aug2": {
+      "mixed": 38.71576959395656,
+      "agent_eval5min": 18.925233644859812,
+      "instruction": 20.0,
+      "question": 14.184397163120568,
+      "mb": 11.188207
+    },
+    "ref0-aug0": {
+      "mixed": 30.97261567516525,
+      "agent_eval5min": 17.523364485981308,
+      "instruction": 12.8,
+      "question": 14.184397163120568,
+      "mb": 16.919407
+    },
+    "ref0-aug1": {
+      "mixed": 33.42776203966006,
+      "agent_eval5min": 17.172897196261683,
+      "instruction": 15.2,
+      "question": 15.602836879432624,
+      "mb": 16.919407
+    },
+    "ref0-aug2": {
+      "mixed": 31.25590179414542,
+      "agent_eval5min": 16.9392523364486,
+      "instruction": 13.600000000000001,
+      "question": 13.47517730496454,
+      "mb": 16.919407
+    },
+    "ref1-aug0": {
+      "mixed": 33.52219074598678,
+      "agent_eval5min": 16.121495327102803,
+      "instruction": 16.8,
+      "question": 15.602836879432624,
+      "mb": 16.919407
+    },
+    "ref1-aug1": {
+      "mixed": 33.52219074598678,
+      "agent_eval5min": 16.238317757009348,
+      "instruction": 16.8,
+      "question": 15.602836879432624,
+      "mb": 16.919407
+    },
+    "ref1-aug2": {
+      "mixed": 31.444759206798867,
+      "agent_eval5min": 16.47196261682243,
+      "instruction": 18.4,
+      "question": 13.47517730496454,
+      "mb": 16.919407
+    },
+    "ref2-aug0": {
+      "mixed": 31.916902738432483,
+      "agent_eval5min": 17.406542056074766,
+      "instruction": 16.0,
+      "question": 14.184397163120568,
+      "mb": 16.919407
+    },
+    "ref2-aug1": {
+      "mixed": 33.6166194523135,
+      "agent_eval5min": 17.406542056074766,
+      "instruction": 16.8,
+      "question": 15.602836879432624,
+      "mb": 16.919407
+    },
+    "ref2-aug2": {
+      "mixed": 32.200188857412655,
+      "agent_eval5min": 17.172897196261683,
+      "instruction": 15.2,
+      "question": 13.47517730496454,
+      "mb": 16.919407
+    }
+  },
+  "arms": {
+    "eng": {
+      "n": 9,
+      "mixed": {
+        "mean": 37.362291469940196,
+        "sd": 0.931212602611709
+      },
+      "agent_eval5min": {
+        "mean": 18.483904465212877,
+        "sd": 0.5084721517601476
+      },
+      "instruction": {
+        "mean": 20.977777777777778,
+        "sd": 2.6161889160464784
+      },
+      "question": {
+        "mean": 16.07565011820331,
+        "sd": 1.462094193481439
+      }
+    },
+    "ref": {
+      "n": 9,
+      "mixed": {
+        "mean": 32.43101458398909,
+        "sd": 1.0942236887484218
+      },
+      "agent_eval5min": {
+        "mean": 16.9392523364486,
+        "sd": 0.5321514941088956
+      },
+      "instruction": {
+        "mean": 15.733333333333334,
+        "sd": 1.743559577416269
+      },
+      "question": {
+        "mean": 14.578408195429473,
+        "sd": 1.0099295207231123
+      }
+    }
+  }
+}

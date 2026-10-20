@@ -94,18 +94,33 @@ case "$cmd" in
             ./ "$REMOTE:$REMOTE_DIR/"
         rsync -az --info=progress2 -e "ssh $SSH_OPTS" \
             lora_work/replay.i16 lora_work/replay_text_index.json "$REMOTE:$REMOTE_DIR/lora_work/"
+        # engram slot-usage weights for run_sweep.py --sweep shrink (whistle/shrink.py), if computed
+        if ls lora_runs/whistle_shrink_probe/usage_*.npy >/dev/null 2>&1; then
+            ssh $SSH_OPTS "$REMOTE" "mkdir -p $REMOTE_DIR/lora_runs/whistle_shrink_probe"
+            rsync -az -e "ssh $SSH_OPTS" lora_runs/whistle_shrink_probe/usage_*.npy \
+                "$REMOTE:$REMOTE_DIR/lora_runs/whistle_shrink_probe/"
+        fi
+        # kept-layer sets for run_sweep.py --sweep prune (whistle/prune.py backward), if computed
+        if [ -f lora_runs/whistle_prune_probe/backward.json ]; then
+            ssh $SSH_OPTS "$REMOTE" "mkdir -p $REMOTE_DIR/lora_runs/whistle_prune_probe"
+            rsync -az -e "ssh $SSH_OPTS" lora_runs/whistle_prune_probe/backward.json lora_runs/whistle_prune_probe/probe.json \
+                "$REMOTE:$REMOTE_DIR/lora_runs/whistle_prune_probe/"
+        fi
         ;;
     pull-whistle)
         # Log, per-run summaries, runtime hypotheses and the exported .cact
         # models (~17 MB each); no optimizer state or float checkpoints.
-        mkdir -p experiments/results lora_runs/whistle_voice
-        rsync -az --info=progress2 -e "ssh $SSH_OPTS" \
-            "$REMOTE:$REMOTE_DIR/experiments/results/whistle_voice_log.jsonl" \
-            experiments/results/whistle_voice_log.jsonl || true
-        rsync -az --info=progress2 -e "ssh $SSH_OPTS" \
-            --include '*/' --include 'summary.json' --include 'hyps_*.json' --include 'whistle.cact' \
-            --include 'stdout.log' --exclude '*' \
-            "$REMOTE:$REMOTE_DIR/lora_runs/whistle_voice/" lora_runs/whistle_voice/ || true
+        # Every sweep: round 1 (whistle_voice), encoder pruning (whistle_prune), shrink (whistle_shrink), round 2 (whistle_voice2).
+        for sweep in whistle_voice whistle_prune whistle_shrink whistle_voice2; do
+            mkdir -p experiments/results lora_runs/$sweep
+            rsync -az --info=progress2 -e "ssh $SSH_OPTS" \
+                "$REMOTE:$REMOTE_DIR/experiments/results/${sweep}_log.jsonl" \
+                experiments/results/${sweep}_log.jsonl || true
+            rsync -az --info=progress2 -e "ssh $SSH_OPTS" \
+                --include '*/' --include 'summary.json' --include 'hyps_*.json' --include 'whistle.cact' \
+                --include 'stdout.log' --exclude '*' \
+                "$REMOTE:$REMOTE_DIR/lora_runs/$sweep/" lora_runs/$sweep/ || true
+        done
         ;;
     *)
         echo "usage: VAST_HOST=... VAST_PORT=... $0 {push|pull|pull-agent-instructions|pull-voice|push-whistle|pull-whistle}" >&2

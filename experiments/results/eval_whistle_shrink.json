@@ -1,0 +1,466 @@
+{
+  "runs": {
+    "base": {
+      "agent_eval5min": 0.1985981308411215,
+      "instruction": 0.208,
+      "mixed": 0.3833805476864967,
+      "question": 0.1702127659574468
+    },
+    "ref-full-kd": {
+      "agent_eval5min": 0.20093457943925233,
+      "instruction": 0.144,
+      "mixed": 0.34466477809254015,
+      "question": 0.1276595744680851
+    },
+    "ref-full-kd-s1": {
+      "agent_eval5min": 0.1810747663551402,
+      "instruction": 0.16,
+      "mixed": 0.352219074598678,
+      "question": 0.1347517730496454
+    },
+    "ref-full-kd-s2": {
+      "agent_eval5min": 0.1939252336448598,
+      "instruction": 0.192,
+      "mixed": 0.3588290840415486,
+      "question": 0.1347517730496454
+    },
+    "ref-kd": {
+      "agent_eval5min": 0.2044392523364486,
+      "instruction": 0.248,
+      "mixed": 0.39943342776203966,
+      "question": 0.14184397163120568
+    },
+    "s1152-1bit-emb2-dd24-kd": {
+      "agent_eval5min": 0.22897196261682243,
+      "instruction": 0.312,
+      "mixed": 0.4740321057601511,
+      "question": 0.20567375886524822
+    },
+    "s2304-1bit-emb2-dd24-full-kd": {
+      "agent_eval5min": 0.21261682242990654,
+      "instruction": 0.264,
+      "mixed": 0.3909348441926346,
+      "question": 0.16312056737588654
+    },
+    "s2304-1bit-emb2-dd24-full-kd-rr0.5": {
+      "agent_eval5min": 0.205607476635514,
+      "instruction": 0.256,
+      "mixed": 0.43059490084985835,
+      "question": 0.16312056737588654
+    },
+    "s2304-1bit-emb2-dd24-full-kd-s1": {
+      "agent_eval5min": 0.21495327102803738,
+      "instruction": 0.256,
+      "mixed": 0.41076487252124644,
+      "question": 0.19148936170212766
+    },
+    "s2304-1bit-emb2-dd24-full-kd-s2": {
+      "agent_eval5min": 0.20327102803738317,
+      "instruction": 0.288,
+      "mixed": 0.3909348441926346,
+      "question": 0.15602836879432624
+    },
+    "s2304-1bit-emb2-dd24-kd": {
+      "agent_eval5min": 0.22313084112149534,
+      "instruction": 0.304,
+      "mixed": 0.4627006610009443,
+      "question": 0.19858156028368795
+    },
+    "s2304-1bit-emb2-dd24-kd-rr0.5": {
+      "agent_eval5min": 0.22780373831775702,
+      "instruction": 0.328,
+      "mixed": 0.4400377714825307,
+      "question": 0.1702127659574468
+    },
+    "s2304-1bit-emb2-dd24-kd1-rr0.5": {
+      "agent_eval5min": 0.23130841121495327,
+      "instruction": 0.264,
+      "mixed": 0.4447592067988669,
+      "question": 0.18439716312056736
+    },
+    "s2304-1bit-emb2-eng-kd1-rr0.5": {
+      "agent_eval5min": 0.2091121495327103,
+      "instruction": 0.208,
+      "mixed": 0.4183191690273843,
+      "question": 0.16312056737588654
+    },
+    "s2304-1bit-emb2-full-kd": {
+      "agent_eval5min": 0.20093457943925233,
+      "instruction": 0.232,
+      "mixed": 0.4164305949008499,
+      "question": 0.18439716312056736
+    },
+    "s2304-1bit-emb2-full-kd-rr0.5": {
+      "agent_eval5min": 0.20327102803738317,
+      "instruction": 0.256,
+      "mixed": 0.40132200188857414,
+      "question": 0.1773049645390071
+    },
+    "s2304-1bit-emb2-kd": {
+      "agent_eval5min": 0.21144859813084113,
+      "instruction": 0.224,
+      "mixed": 0.4438149197355996,
+      "question": 0.19148936170212766
+    },
+    "s2304-1bit-emb2-kd1-rr0.5": {
+      "agent_eval5min": 0.205607476635514,
+      "instruction": 0.208,
+      "mixed": 0.40321057601510857,
+      "question": 0.16312056737588654
+    },
+    "s2304-1bit-emb2-lora-eng-kd": {
+      "agent_eval5min": 0.18691588785046728,
+      "instruction": 0.272,
+      "mixed": 0.380547686496695,
+      "question": 0.16312056737588654
+    },
+    "s2304-1bit-emb2-lora-eng-kd-s1": {
+      "agent_eval5min": 0.19509345794392524,
+      "instruction": 0.224,
+      "mixed": 0.38526912181303113,
+      "question": 0.18439716312056736
+    },
+    "s2304-1bit-emb2-lora-eng-kd-s2": {
+      "agent_eval5min": 0.1810747663551402,
+      "instruction": 0.224,
+      "mixed": 0.3881019830028329,
+      "question": 0.19858156028368795
+    },
+    "s4608-emb2-kd": {
+      "agent_eval5min": 0.20210280373831777,
+      "instruction": 0.232,
+      "mixed": 0.43342776203966005,
+      "question": 0.2127659574468085
+    }
+  },
+  "meta": {
+    "base": {},
+    "ref-full-kd": {},
+    "ref-full-kd-s1": {},
+    "ref-full-kd-s2": {},
+    "ref-kd": {},
+    "s1152-1bit-emb2-dd24-kd": {},
+    "s2304-1bit-emb2-dd24-full-kd": {},
+    "s2304-1bit-emb2-dd24-full-kd-rr0.5": {},
+    "s2304-1bit-emb2-dd24-full-kd-s1": {},
+    "s2304-1bit-emb2-dd24-full-kd-s2": {},
+    "s2304-1bit-emb2-dd24-kd": {},
+    "s2304-1bit-emb2-dd24-kd-rr0.5": {},
+    "s2304-1bit-emb2-dd24-kd1-rr0.5": {},
+    "s2304-1bit-emb2-eng-kd1-rr0.5": {},
+    "s2304-1bit-emb2-full-kd": {},
+    "s2304-1bit-emb2-full-kd-rr0.5": {},
+    "s2304-1bit-emb2-kd": {},
+    "s2304-1bit-emb2-kd1-rr0.5": {},
+    "s2304-1bit-emb2-lora-eng-kd": {},
+    "s2304-1bit-emb2-lora-eng-kd-s1": {},
+    "s2304-1bit-emb2-lora-eng-kd-s2": {},
+    "s4608-emb2-kd": {}
+  },
+  "arms": {
+    "base": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 19.859813084112147,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 20.8,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 38.33805476864967,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 17.02127659574468,
+        "sd": 0.0
+      }
+    },
+    "ref-full-kd": {
+      "n": 3,
+      "agent_eval5min": {
+        "mean": 19.197819314641745,
+        "sd": 1.007205386010714
+      },
+      "instruction": {
+        "mean": 16.53333333333333,
+        "sd": 2.444040370643115
+      },
+      "mixed": {
+        "mean": 35.19043122442556,
+        "sd": 0.7087397072205014
+      },
+      "question": {
+        "mean": 13.238770685579196,
+        "sd": 0.4094682760210115
+      }
+    },
+    "ref-kd": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 20.443925233644862,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 24.8,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 39.94334277620396,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 14.184397163120568,
+        "sd": 0.0
+      }
+    },
+    "s1152-1bit-emb2-dd24-kd": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 22.897196261682243,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 31.2,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 47.40321057601511,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 20.56737588652482,
+        "sd": 0.0
+      }
+    },
+    "s2304-1bit-emb2-dd24-full-kd": {
+      "n": 3,
+      "agent_eval5min": {
+        "mean": 21.02803738317757,
+        "sd": 0.61816619417397
+      },
+      "instruction": {
+        "mean": 26.933333333333334,
+        "sd": 1.6653327995729037
+      },
+      "mixed": {
+        "mean": 39.75448536355052,
+        "sd": 1.1448872193561936
+      },
+      "question": {
+        "mean": 17.02127659574468,
+        "sd": 1.8764193695493552
+      }
+    },
+    "s2304-1bit-emb2-dd24-full-kd-rr0.5": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 20.5607476635514,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 25.6,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 43.05949008498583,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 16.312056737588655,
+        "sd": 0.0
+      }
+    },
+    "s2304-1bit-emb2-dd24-kd": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 22.313084112149532,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 30.4,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 46.27006610009443,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 19.858156028368796,
+        "sd": 0.0
+      }
+    },
+    "s2304-1bit-emb2-dd24-kd-rr0.5": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 22.7803738317757,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 32.800000000000004,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 44.00377714825307,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 17.02127659574468,
+        "sd": 0.0
+      }
+    },
+    "s2304-1bit-emb2-dd24-kd1-rr0.5": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 23.130841121495326,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 26.400000000000002,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 44.47592067988669,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 18.439716312056735,
+        "sd": 0.0
+      }
+    },
+    "s2304-1bit-emb2-eng-kd1-rr0.5": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 20.911214953271028,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 20.8,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 41.83191690273843,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 16.312056737588655,
+        "sd": 0.0
+      }
+    },
+    "s2304-1bit-emb2-full-kd": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 20.093457943925234,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 23.200000000000003,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 41.64305949008499,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 18.439716312056735,
+        "sd": 0.0
+      }
+    },
+    "s2304-1bit-emb2-full-kd-rr0.5": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 20.327102803738317,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 25.6,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 40.13220018885741,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 17.73049645390071,
+        "sd": 0.0
+      }
+    },
+    "s2304-1bit-emb2-kd": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 21.144859813084114,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 22.400000000000002,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 44.38149197355996,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 19.148936170212767,
+        "sd": 0.0
+      }
+    },
+    "s2304-1bit-emb2-kd1-rr0.5": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 20.5607476635514,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 20.8,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 40.32105760151086,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 16.312056737588655,
+        "sd": 0.0
+      }
+    },
+    "s2304-1bit-emb2-lora-eng-kd": {
+      "n": 3,
+      "agent_eval5min": {
+        "mean": 18.769470404984425,
+        "sd": 0.7041721697829098
+      },
+      "instruction": {
+        "mean": 24.000000000000004,
+        "sd": 2.771281292110204
+      },
+      "mixed": {
+        "mean": 38.463959710418635,
+        "sd": 0.3816290731187348
+      },
+      "question": {
+        "mean": 18.203309692671397,
+        "sd": 1.784830835761406
+      }
+    },
+    "s4608-emb2-kd": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 20.210280373831775,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 23.200000000000003,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 43.342776203966004,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 21.27659574468085,
+        "sd": 0.0
+      }
+    }
+  }
+}

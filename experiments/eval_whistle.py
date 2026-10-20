@@ -149,20 +149,34 @@ def score():
 
 FINETUNE_RUNS = REPO_ROOT / "lora_runs/whistle_voice"
 FINETUNE_OUT = HERE / "results/eval_whistle_finetune.json"
+PRUNE_RUNS = REPO_ROOT / "lora_runs/whistle_prune"
+PRUNE_OUT = HERE / "results/eval_whistle_prune.json"
+SHRINK_RUNS = REPO_ROOT / "lora_runs/whistle_shrink_probe"
+SHRINK_OUT = HERE / "results/eval_whistle_shrink_probe.json"
+SHRINK_TRAINED_RUNS = REPO_ROOT / "lora_runs/whistle_shrink"
+SHRINK_TRAINED_OUT = HERE / "results/eval_whistle_shrink.json"
+VOICE2_RUNS = REPO_ROOT / "lora_runs/whistle_voice2"
+VOICE2_OUT = HERE / "results/eval_whistle_voice2.json"
 
 
-def score_finetune():
+def score_finetune(runs_dir=FINETUNE_RUNS, out_path=FINETUNE_OUT, base_arm="base", extra_runs=()):
     """Re-score whistle/run_sweep.py's saved runtime hypotheses (lora_runs/whistle_voice/*/hyps_*.json) with
-    evaluate_asr.py's normalizer, per run and as mean/sd per arm (run_id minus its -sN seed suffix)."""
+    evaluate_asr.py's normalizer, per run and as mean/sd per arm (run_id minus its -sN seed suffix).
+    Each run's size/RTF/kept layers are carried over from its summary.json when recorded. extra_runs adds run
+    dirs from elsewhere (e.g. round 1's unpruned base as the pruning sweep's reference)."""
     import re
     import statistics
 
     sys.path.insert(0, str(REPO_ROOT))
     import evaluate_asr as E
 
-    per_run = {}
-    for run in sorted(p for p in FINETUNE_RUNS.iterdir() if p.is_dir()):
+    per_run, meta = {}, {}
+    for run in [*extra_runs, *sorted(p for p in runs_dir.iterdir() if p.is_dir() and any(p.glob("hyps_*.json")))]:
         per_run[run.name] = {}
+        summary = run / "summary.json"
+        if summary.exists():
+            s = json.loads(summary.read_text())
+            meta[run.name] = {k: s[k] for k in ("keep", "enc_layers", "bytes", "rtf", "spec") if k in s}
         for hyp_file in sorted(run.glob("hyps_*.json")):
             rows = json.loads(hyp_file.read_text())
             o = E.wer_stats([r["ref"] for r in rows], [r["hyp"] for r in rows])
@@ -177,16 +191,23 @@ def score_finetune():
             vals = [100 * r[eval_set] for r in runs]
             summary[arm][eval_set] = {"mean": statistics.mean(vals),
                                       "sd": statistics.stdev(vals) if len(vals) > 1 else 0.0}
-    FINETUNE_OUT.write_text(json.dumps({"runs": per_run, "arms": summary}, indent=2))
+    out_path.write_text(json.dumps({"runs": per_run, "meta": meta, "arms": summary}, indent=2))
     sets = ["mixed", "agent_eval5min", "instruction", "question"]
-    base = summary["base"]
+    base = summary[base_arm]
     print(f"{'arm':<40}{'n':>3}" + "".join(f"{s[:14]:>22}" for s in sets))
     for arm, row in sorted(summary.items(), key=lambda kv: kv[1]["agent_eval5min"]["mean"]):
         cells = "".join(f"{row[s]['mean']:>8.2f} ±{row[s]['sd']:4.2f} ({row[s]['mean'] - base[s]['mean']:+5.2f})"
                         for s in sets)
-        print(f"{arm:<40}{row['n']:>3}{cells}")
-    print(f"wrote {FINETUNE_OUT}")
+        m = meta.get(arm, {})
+        extra = f"  {m['bytes'] / 1e6:6.2f} MB  RTF {m['rtf']:.3f}" if "bytes" in m and "rtf" in m else ""
+        print(f"{arm:<40}{row['n']:>3}{cells}{extra}")
+    print(f"wrote {out_path}")
 
 
 if __name__ == "__main__":
-    {"transcribe": transcribe, "score": score, "finetune": score_finetune}[sys.argv[1] if len(sys.argv) > 1 else "score"]()
+    {"transcribe": transcribe, "score": score, "finetune": score_finetune,
+     "prune": lambda: score_finetune(PRUNE_RUNS, PRUNE_OUT, "base", [FINETUNE_RUNS / "base"]),
+     "shrink": lambda: score_finetune(SHRINK_RUNS, SHRINK_OUT, "ref"),
+     "shrink-trained": lambda: score_finetune(SHRINK_TRAINED_RUNS, SHRINK_TRAINED_OUT, "base",
+                                              [FINETUNE_RUNS / "base"]),
+     "voice2": lambda: score_finetune(VOICE2_RUNS, VOICE2_OUT, "base", [FINETUNE_RUNS / "base"])}[sys.argv[1] if len(sys.argv) > 1 else "score"]()

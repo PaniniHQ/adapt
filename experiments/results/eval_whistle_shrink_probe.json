@@ -1,0 +1,906 @@
+{
+  "runs": {
+    "c-s1152-1bit-emb2-dd2": {
+      "agent_eval5min": 0.25934579439252337,
+      "instruction": 0.296,
+      "mixed": 0.4542020774315392,
+      "question": 0.19148936170212766
+    },
+    "c-s2304-1bit-emb2": {
+      "agent_eval5min": 0.23130841121495327,
+      "instruction": 0.24,
+      "mixed": 0.44192634560906513,
+      "question": 0.1702127659574468
+    },
+    "c-s2304-1bit-emb2-dd2": {
+      "agent_eval5min": 0.2570093457943925,
+      "instruction": 0.296,
+      "mixed": 0.45797922568460814,
+      "question": 0.20567375886524822
+    },
+    "c-s2304-1bit-emb2-dd24": {
+      "agent_eval5min": 0.24766355140186916,
+      "instruction": 0.24,
+      "mixed": 0.45892351274787535,
+      "question": 0.19858156028368795
+    },
+    "c-s4608-emb2": {
+      "agent_eval5min": 0.2091121495327103,
+      "instruction": 0.2,
+      "mixed": 0.42209631728045327,
+      "question": 0.1773049645390071
+    },
+    "dec-drop1": {
+      "agent_eval5min": 0.21845794392523366,
+      "instruction": 0.272,
+      "mixed": 0.40321057601510857,
+      "question": 0.14184397163120568
+    },
+    "dec-drop14": {
+      "agent_eval5min": 0.2161214953271028,
+      "instruction": 0.272,
+      "mixed": 0.4173748819641171,
+      "question": 0.19148936170212766
+    },
+    "dec-drop2": {
+      "agent_eval5min": 0.2044392523364486,
+      "instruction": 0.232,
+      "mixed": 0.39943342776203966,
+      "question": 0.1347517730496454
+    },
+    "dec-drop4": {
+      "agent_eval5min": 0.22429906542056074,
+      "instruction": 0.216,
+      "mixed": 0.39565627950897075,
+      "question": 0.16312056737588654
+    },
+    "drop-site0": {
+      "agent_eval5min": 0.2091121495327103,
+      "instruction": 0.304,
+      "mixed": 0.40793201133144474,
+      "question": 0.18439716312056736
+    },
+    "drop-site1": {
+      "agent_eval5min": 0.21962616822429906,
+      "instruction": 0.304,
+      "mixed": 0.40698772426817753,
+      "question": 0.18439716312056736
+    },
+    "emb-2bit": {
+      "agent_eval5min": 0.19976635514018692,
+      "instruction": 0.168,
+      "mixed": 0.38526912181303113,
+      "question": 0.1276595744680851
+    },
+    "emb-3bit": {
+      "agent_eval5min": 0.20677570093457945,
+      "instruction": 0.224,
+      "mixed": 0.4154863078375826,
+      "question": 0.1773049645390071
+    },
+    "emb-ternary": {
+      "agent_eval5min": 0.23948598130841123,
+      "instruction": 0.232,
+      "mixed": 0.4438149197355996,
+      "question": 0.2127659574468085
+    },
+    "engram-1bit": {
+      "agent_eval5min": 0.205607476635514,
+      "instruction": 0.248,
+      "mixed": 0.40132200188857414,
+      "question": 0.1702127659574468
+    },
+    "engram-ternary": {
+      "agent_eval5min": 0.21378504672897197,
+      "instruction": 0.224,
+      "mixed": 0.4060434372049103,
+      "question": 0.14893617021276595
+    },
+    "ref": {
+      "agent_eval5min": 0.1985981308411215,
+      "instruction": 0.208,
+      "mixed": 0.3833805476864967,
+      "question": 0.1702127659574468
+    },
+    "slots1152-mean": {
+      "agent_eval5min": 0.22897196261682243,
+      "instruction": 0.28,
+      "mixed": 0.42870632672332387,
+      "question": 0.18439716312056736
+    },
+    "slots1152-usage": {
+      "agent_eval5min": 0.23014018691588786,
+      "instruction": 0.288,
+      "mixed": 0.42398489140698775,
+      "question": 0.18439716312056736
+    },
+    "slots2304-mean": {
+      "agent_eval5min": 0.22313084112149534,
+      "instruction": 0.28,
+      "mixed": 0.42681775259678945,
+      "question": 0.18439716312056736
+    },
+    "slots2304-oracle": {
+      "agent_eval5min": 0.2091121495327103,
+      "instruction": 0.208,
+      "mixed": 0.39660056657223797,
+      "question": 0.14893617021276595
+    },
+    "slots2304-usage": {
+      "agent_eval5min": 0.2161214953271028,
+      "instruction": 0.272,
+      "mixed": 0.40415486307837584,
+      "question": 0.18439716312056736
+    },
+    "slots4608-mean": {
+      "agent_eval5min": 0.2161214953271028,
+      "instruction": 0.272,
+      "mixed": 0.42398489140698775,
+      "question": 0.18439716312056736
+    },
+    "slots4608-oracle": {
+      "agent_eval5min": 0.20794392523364486,
+      "instruction": 0.224,
+      "mixed": 0.3720491029272899,
+      "question": 0.14893617021276595
+    },
+    "slots4608-usage": {
+      "agent_eval5min": 0.21378504672897197,
+      "instruction": 0.256,
+      "mixed": 0.4098205854579792,
+      "question": 0.14893617021276595
+    },
+    "slots9216-mean": {
+      "agent_eval5min": 0.205607476635514,
+      "instruction": 0.216,
+      "mixed": 0.4145420207743154,
+      "question": 0.14893617021276595
+    },
+    "slots9216-usage": {
+      "agent_eval5min": 0.2044392523364486,
+      "instruction": 0.216,
+      "mixed": 0.3909348441926346,
+      "question": 0.14893617021276595
+    }
+  },
+  "meta": {
+    "c-s1152-1bit-emb2-dd2": {
+      "bytes": 10421487,
+      "spec": {
+        "fold": "usage",
+        "bits": {
+          "engram_tables": 1,
+          "embedding": 2
+        },
+        "slots": 1152,
+        "dec_drop": [
+          2
+        ]
+      }
+    },
+    "c-s2304-1bit-emb2": {
+      "bytes": 11188207,
+      "spec": {
+        "fold": "usage",
+        "bits": {
+          "engram_tables": 1,
+          "embedding": 2
+        },
+        "slots": 2304
+      }
+    },
+    "c-s2304-1bit-emb2-dd2": {
+      "bytes": 10587375,
+      "spec": {
+        "fold": "usage",
+        "bits": {
+          "engram_tables": 1,
+          "embedding": 2
+        },
+        "slots": 2304,
+        "dec_drop": [
+          2
+        ]
+      }
+    },
+    "c-s2304-1bit-emb2-dd24": {
+      "bytes": 9986479,
+      "spec": {
+        "fold": "usage",
+        "bits": {
+          "engram_tables": 1,
+          "embedding": 2
+        },
+        "slots": 2304,
+        "dec_drop": [
+          2,
+          4
+        ]
+      }
+    },
+    "c-s4608-emb2": {
+      "bytes": 12109807,
+      "spec": {
+        "slots": 4608,
+        "fold": "usage",
+        "bits": {
+          "embedding": 2
+        }
+      }
+    },
+    "dec-drop1": {
+      "bytes": 16318575,
+      "spec": {
+        "dec_drop": [
+          1
+        ]
+      }
+    },
+    "dec-drop14": {
+      "bytes": 15717679,
+      "spec": {
+        "dec_drop": [
+          1,
+          4
+        ]
+      }
+    },
+    "dec-drop2": {
+      "bytes": 16318575,
+      "spec": {
+        "dec_drop": [
+          2
+        ]
+      }
+    },
+    "dec-drop4": {
+      "bytes": 16318575,
+      "spec": {
+        "dec_drop": [
+          4
+        ]
+      }
+    },
+    "drop-site0": {
+      "bytes": 14269167,
+      "spec": {
+        "drop_site": 0
+      }
+    },
+    "drop-site1": {
+      "bytes": 14269167,
+      "spec": {
+        "drop_site": 1
+      }
+    },
+    "emb-2bit": {
+      "bytes": 15869935,
+      "spec": {
+        "bits": {
+          "embedding": 2
+        }
+      }
+    },
+    "emb-3bit": {
+      "bytes": 16394671,
+      "spec": {
+        "bits": {
+          "embedding": 3
+        }
+      }
+    },
+    "emb-ternary": {
+      "bytes": 15869935,
+      "spec": {
+        "bits": {
+          "embedding": 5
+        }
+      }
+    },
+    "engram-1bit": {
+      "bytes": 14560111,
+      "spec": {
+        "bits": {
+          "engram_tables": 1
+        }
+      }
+    },
+    "engram-ternary": {
+      "bytes": 16919407,
+      "spec": {
+        "bits": {
+          "engram_tables": 5
+        }
+      }
+    },
+    "ref": {
+      "bytes": 16919407,
+      "spec": {}
+    },
+    "slots1152-mean": {
+      "bytes": 12219247,
+      "spec": {
+        "slots": 1152,
+        "fold": "mean"
+      }
+    },
+    "slots1152-usage": {
+      "bytes": 12219247,
+      "spec": {
+        "slots": 1152,
+        "fold": "usage"
+      }
+    },
+    "slots2304-mean": {
+      "bytes": 12532591,
+      "spec": {
+        "slots": 2304,
+        "fold": "mean"
+      }
+    },
+    "slots2304-oracle": {
+      "bytes": 12532591,
+      "spec": {
+        "slots": 2304,
+        "fold": "oracle"
+      }
+    },
+    "slots2304-usage": {
+      "bytes": 12532591,
+      "spec": {
+        "slots": 2304,
+        "fold": "usage"
+      }
+    },
+    "slots4608-mean": {
+      "bytes": 13159279,
+      "spec": {
+        "slots": 4608,
+        "fold": "mean"
+      }
+    },
+    "slots4608-oracle": {
+      "bytes": 13159279,
+      "spec": {
+        "slots": 4608,
+        "fold": "oracle"
+      }
+    },
+    "slots4608-usage": {
+      "bytes": 13159279,
+      "spec": {
+        "slots": 4608,
+        "fold": "usage"
+      }
+    },
+    "slots9216-mean": {
+      "bytes": 14412655,
+      "spec": {
+        "slots": 9216,
+        "fold": "mean"
+      }
+    },
+    "slots9216-usage": {
+      "bytes": 14412655,
+      "spec": {
+        "slots": 9216,
+        "fold": "usage"
+      }
+    }
+  },
+  "arms": {
+    "c-s1152-1bit-emb2-dd2": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 25.934579439252335,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 29.599999999999998,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 45.42020774315392,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 19.148936170212767,
+        "sd": 0.0
+      }
+    },
+    "c-s2304-1bit-emb2": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 23.130841121495326,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 24.0,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 44.19263456090651,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 17.02127659574468,
+        "sd": 0.0
+      }
+    },
+    "c-s2304-1bit-emb2-dd2": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 25.70093457943925,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 29.599999999999998,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 45.79792256846081,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 20.56737588652482,
+        "sd": 0.0
+      }
+    },
+    "c-s2304-1bit-emb2-dd24": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 24.766355140186917,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 24.0,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 45.892351274787536,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 19.858156028368796,
+        "sd": 0.0
+      }
+    },
+    "c-s4608-emb2": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 20.911214953271028,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 20.0,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 42.20963172804532,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 17.73049645390071,
+        "sd": 0.0
+      }
+    },
+    "dec-drop1": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 21.845794392523366,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 27.200000000000003,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 40.32105760151086,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 14.184397163120568,
+        "sd": 0.0
+      }
+    },
+    "dec-drop14": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 21.61214953271028,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 27.200000000000003,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 41.73748819641171,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 19.148936170212767,
+        "sd": 0.0
+      }
+    },
+    "dec-drop2": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 20.443925233644862,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 23.200000000000003,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 39.94334277620396,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 13.47517730496454,
+        "sd": 0.0
+      }
+    },
+    "dec-drop4": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 22.429906542056074,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 21.6,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 39.565627950897074,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 16.312056737588655,
+        "sd": 0.0
+      }
+    },
+    "drop-site0": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 20.911214953271028,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 30.4,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 40.79320113314447,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 18.439716312056735,
+        "sd": 0.0
+      }
+    },
+    "drop-site1": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 21.962616822429908,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 30.4,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 40.698772426817754,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 18.439716312056735,
+        "sd": 0.0
+      }
+    },
+    "emb-2bit": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 19.976635514018692,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 16.8,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 38.52691218130311,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 12.76595744680851,
+        "sd": 0.0
+      }
+    },
+    "emb-3bit": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 20.677570093457945,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 22.400000000000002,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 41.54863078375826,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 17.73049645390071,
+        "sd": 0.0
+      }
+    },
+    "emb-ternary": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 23.948598130841123,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 23.200000000000003,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 44.38149197355996,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 21.27659574468085,
+        "sd": 0.0
+      }
+    },
+    "engram-1bit": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 20.5607476635514,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 24.8,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 40.13220018885741,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 17.02127659574468,
+        "sd": 0.0
+      }
+    },
+    "engram-ternary": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 21.378504672897197,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 22.400000000000002,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 40.60434372049103,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 14.893617021276595,
+        "sd": 0.0
+      }
+    },
+    "ref": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 19.859813084112147,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 20.8,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 38.33805476864967,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 17.02127659574468,
+        "sd": 0.0
+      }
+    },
+    "slots1152-mean": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 22.897196261682243,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 28.000000000000004,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 42.870632672332384,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 18.439716312056735,
+        "sd": 0.0
+      }
+    },
+    "slots1152-usage": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 23.014018691588785,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 28.799999999999997,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 42.39848914069878,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 18.439716312056735,
+        "sd": 0.0
+      }
+    },
+    "slots2304-mean": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 22.313084112149532,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 28.000000000000004,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 42.68177525967894,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 18.439716312056735,
+        "sd": 0.0
+      }
+    },
+    "slots2304-oracle": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 20.911214953271028,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 20.8,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 39.6600566572238,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 14.893617021276595,
+        "sd": 0.0
+      }
+    },
+    "slots2304-usage": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 21.61214953271028,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 27.200000000000003,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 40.41548630783758,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 18.439716312056735,
+        "sd": 0.0
+      }
+    },
+    "slots4608-mean": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 21.61214953271028,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 27.200000000000003,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 42.39848914069878,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 18.439716312056735,
+        "sd": 0.0
+      }
+    },
+    "slots4608-oracle": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 20.794392523364486,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 22.400000000000002,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 37.20491029272899,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 14.893617021276595,
+        "sd": 0.0
+      }
+    },
+    "slots4608-usage": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 21.378504672897197,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 25.6,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 40.98205854579792,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 14.893617021276595,
+        "sd": 0.0
+      }
+    },
+    "slots9216-mean": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 20.5607476635514,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 21.6,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 41.45420207743154,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 14.893617021276595,
+        "sd": 0.0
+      }
+    },
+    "slots9216-usage": {
+      "n": 1,
+      "agent_eval5min": {
+        "mean": 20.443925233644862,
+        "sd": 0.0
+      },
+      "instruction": {
+        "mean": 21.6,
+        "sd": 0.0
+      },
+      "mixed": {
+        "mean": 39.09348441926346,
+        "sd": 0.0
+      },
+      "question": {
+        "mean": 14.893617021276595,
+        "sd": 0.0
+      }
+    }
+  }
+}
