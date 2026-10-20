@@ -233,5 +233,75 @@
     "combined": 31.070496083550914,
     "mixed": 40.98205854579792,
     "agent_instructions_5min": 18.80841121495327
+  },
+  "tiny-encoder_bottom_full-all-rr0-lr2e-05-ebn6-kd0.5": {
+    "combined": 30.966057441253263,
+    "mixed": 40.60434372049103,
+    "agent_instructions_5min": 19.042056074766357
+  },
+  "tiny-encoder_bottom_full-all-seed1-rr0-lr2e-05-ebn6-kd0.5": {
+    "combined": 31.22715404699739,
+    "mixed": 41.07648725212464,
+    "agent_instructions_5min": 19.042056074766357
+  },
+  "tiny-encoder_bottom_full-all-seed2-rr0-lr2e-05-ebn6-kd0.5": {
+    "combined": 31.279373368146214,
+    "mixed": 40.98205854579792,
+    "agent_instructions_5min": 19.27570093457944
+  },
+  "tiny-encoder_bottom_full-all-rr0-lr2e-05-ebn6-aug": {
+    "combined": 31.853785900783286,
+    "mixed": 40.8876298394712,
+    "agent_instructions_5min": 20.677570093457945
+  },
+  "tiny-encoder_bottom_full-all-seed1-rr0-lr2e-05-ebn6-aug": {
+    "combined": 31.906005221932116,
+    "mixed": 40.79320113314447,
+    "agent_instructions_5min": 20.911214953271028
+  },
+  "tiny-encoder_bottom_full-all-seed2-rr0-lr2e-05-ebn6-aug": {
+    "combined": 31.33159268929504,
+    "mixed": 38.99905571293673,
+    "agent_instructions_5min": 21.845794392523366
+  },
+  "tiny-encoder_bottom_full-all-rr0-lr2e-05-ebn6-kd0.5-aug": {
+    "combined": 30.757180156657967,
+    "mixed": 41.359773371104815,
+    "agent_instructions_5min": 17.640186915887853
+  },
+  "tiny-encoder_bottom_full-all-seed1-rr0-lr2e-05-ebn6-kd0.5-aug": {
+    "combined": 32.53263707571802,
+    "mixed": 44.287063267233236,
+    "agent_instructions_5min": 17.990654205607477
+  },
+  "tiny-encoder_bottom_full-all-seed2-rr0-lr2e-05-ebn6-kd0.5-aug": {
+    "combined": 30.548302872062667,
+    "mixed": 41.359773371104815,
+    "agent_instructions_5min": 17.172897196261683
+  },
+  "medium-encoder_bottom_full-all-rr0-lr2e-05-ebn5-kd0.5-aug": {
+    "combined": 14.255874673629243,
+    "mixed": 18.035882908404155,
+    "agent_instructions_5min": 9.579439252336448
+  },
+  "medium-encoder_bottom_full-all-seed1-rr0-lr2e-05-ebn5-kd0.5-aug": {
+    "combined": 13.942558746736292,
+    "mixed": 17.469310670443818,
+    "agent_instructions_5min": 9.579439252336448
+  },
+  "medium-encoder_bottom_full-all-seed2-rr0-lr2e-05-ebn5-kd0.5-aug": {
+    "combined": 13.838120104438643,
+    "mixed": 17.280453257790366,
+    "agent_instructions_5min": 9.579439252336448
+  },
+  "medium-encoder_bottom_full-all-rr0-lr2e-05-ebn5-kd0.5": {
+    "combined": 12.793733681462141,
+    "mixed": 15.3918791312559,
+    "agent_instructions_5min": 9.579439252336448
+  },
+  "medium-encoder_bottom_full-all-rr0-lr2e-05-ebn5-aug": {
+    "combined": 11.801566579634464,
+    "mixed": 15.203021718602455,
+    "agent_instructions_5min": 7.593457943925233
   }
 }

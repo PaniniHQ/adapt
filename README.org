@@ -348,6 +348,50 @@ WER %, mean ± sd over seeds (n):
 - Raw: =experiments/results/whistle_voice2_log.jsonl=,
   =eval_whistle_voice2.json=, =eval_whistle_splice.json=; report §21.
 
+** Moonshine round 2: Whistle's KD + augmentation recipe (negative result)
+
+Ported the Whistle round-2 recipe to Moonshine voice training
+(=train_lora_encoder.py --kd-weight 0.5 --augment=, teacher = frozen base
+model). Same news-only isolation, same =encoder_bottom_full= setup as the
+round-1 Moonshine voice runs (tiny ebn6, medium ebn5, lr 2e-5, batch 32).
+=run_sweep.py --experiment voice2=, 14 runs + 11 fixed-step checks on one
+RTX 3090, ~$0.55.
+
+WER %, =eval_voice_vs_domain.py=, mean ± sd over seeds (n):
+
+|---------------------------+---+-------------+-------------|
+| Model                     | n | mixed       | agent5min   |
+|---------------------------+---+-------------+-------------|
+| tiny base                 | 1 | 41.74       | 21.26       |
+| *tiny round 1, CE*        | 3 | 35.22 ±0.16 | 17.48 ±0.41 |
+| tiny KD                   | 3 | 40.89 ±0.25 | 19.12 ±0.13 |
+| tiny augmentation         | 3 | 40.23 ±1.06 | 21.14 ±0.62 |
+| tiny KD + augmentation    | 3 | 42.34 ±1.69 | 17.60 ±0.41 |
+|---------------------------+---+-------------+-------------|
+| medium base               | 1 | 17.00       | 10.05       |
+| *medium round 1, CE*      | 3 | 13.50 ±0.00 | 8.61 ±0.24  |
+| medium KD                 | 1 | 15.39       | 9.58        |
+| medium augmentation       | 1 | 15.20       | 7.59        |
+| medium KD + augmentation  | 3 | 17.60 ±0.39 | 9.58 ±0.00  |
+|---------------------------+---+-------------+-------------|
+
+- *It doesn't port.* Every arm is worse than plain CE on mixed, for both
+  models. Medium augmentation's 7.59 on agent5min is the one cell that wins
+  (n=1).
+- *Not just checkpoint choice.* The round-1 runs all early-stopped at
+  step 100. The new arms picked later steps (200-1300) because augmentation
+  fits news dev better, and that hurts transfer. But a fixed 100-step rerun
+  (trainer's mixed WER, =results/moonshine_voice2_s100.txt=) still shows no
+  gain: tiny CE 37.08 ±0.20, aug 37.33 ±1.59, KD + aug 37.83 ±0.70; medium
+  CE 13.50, aug 15.86, KD + aug 15.30.
+- Likely why (untested): Whistle's round-1 voice training overfit, so KD and
+  augmentation helped as regularisers. Moonshine's round 1 already stops
+  after 100 steps. KD pulls toward a teacher that doesn't know the voice,
+  and speed perturbation distorts the speaker cues being learned.
+- Moonshine voice training stays at round 1 (plain CE, early stop).
+- Raw: =results/moonshine_voice2_log.jsonl=, =eval_voice_vs_domain.json=
+  (=-kd0.5= / =-aug= run ids); report §22.
+
 ** Whistle vocabulary-side shrink for one user
 
 The encoder can't be cut (above), but 45% of the archive is the vocabulary

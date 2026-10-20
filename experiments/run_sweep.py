@@ -218,6 +218,20 @@ SWEEPS = {
         plot_path=HERE / "results/plot_voice_bottom_full_clone30s.png",
         train_label="cloned voice (30s real reference), all, encoder-bottom full finetune",
     ),
+    # Round 2 of the isolation experiment, porting Whistle's round-2 voice recipe
+    # (whistle/run_sweep.py voice2): the same news-only audio and best
+    # encoder_bottom_full settings, plus token KD from the frozen base model
+    # (--kd-weight) and/or waveform augmentation (--augment).
+    "voice2": SweepConfig(
+        model_order=["tiny", "medium"],
+        train_minutes=[None],
+        train_manifest=REPO_ROOT / "data/generation/recordings/Abhinav Tushar/en-in/news/metadata.jsonl",
+        work_dir=REPO_ROOT / "lora_work/voice_bottom_full",
+        out_root=REPO_ROOT / "lora_runs/moonshine_voice2",
+        log_path=HERE / "results/moonshine_voice2_log.jsonl",
+        plot_path=HERE / "results/plot_moonshine_voice2.png",
+        train_label="real recorded audio, all, encoder-bottom full finetune + KD / augmentation",
+    ),
 }
 
 
@@ -250,6 +264,7 @@ def run_id(
     model_size: str, variant: str, minutes: int | None, seed: int = 0,
     replay_ratio: float = DEFAULT_REPLAY_RATIO, lr: float = DEFAULT_LR,
     encoder_bottom_n: int = DEFAULT_ENCODER_BOTTOM_N, rank: int = DEFAULT_RANK,
+    kd_weight: float = 0.0, augment: bool = False,
 ) -> str:
     # seed 0 / the default replay ratio / the default lr / the default
     # encoder-bottom-n / the default rank keep the un-suffixed name already
@@ -264,6 +279,10 @@ def run_id(
         suffix += f"-ebn{encoder_bottom_n}"
     if rank != DEFAULT_RANK:
         suffix += f"-rank{rank}"
+    if kd_weight:
+        suffix += f"-kd{kd_weight:g}"
+    if augment:
+        suffix += "-aug"
     return f"{model_size}-{variant}-{size_tag(minutes)}{suffix}"
 
 
@@ -296,8 +315,9 @@ def run_one(
     cfg: SweepConfig, model_size: str, variant: str, minutes: int, seed: int,
     replay_ratio: float, lr: float, batch_size: int, no_checkpointing: bool,
     encoder_bottom_n: int = DEFAULT_ENCODER_BOTTOM_N, rank: int = DEFAULT_RANK,
+    kd_weight: float = 0.0, augment: bool = False,
 ) -> tuple[int, float, Path, Path]:
-    rid = run_id(model_size, variant, minutes, seed, replay_ratio, lr, encoder_bottom_n, rank)
+    rid = run_id(model_size, variant, minutes, seed, replay_ratio, lr, encoder_bottom_n, rank, kd_weight, augment)
     out_dir = cfg.out_root / rid
     out_dir.mkdir(parents=True, exist_ok=True)
     cmd = [
@@ -335,6 +355,10 @@ def run_one(
         cmd += ["--encoder-bottom-n", str(encoder_bottom_n)]
     if no_checkpointing:
         cmd += ["--no-gradient-checkpointing"]
+    if kd_weight:
+        cmd += ["--kd-weight", str(kd_weight)]
+    if augment:
+        cmd += ["--augment"]
     log_file = out_dir / "run.log"
     started = time.time()
     with open(log_file, "w") as lf:
@@ -452,13 +476,14 @@ def print_status(
     cfg: SweepConfig, seeds: list[int] | None = None,
     replay_ratio: float = DEFAULT_REPLAY_RATIO, lr: float = DEFAULT_LR,
     encoder_bottom_n: int = DEFAULT_ENCODER_BOTTOM_N, rank: int = DEFAULT_RANK,
+    kd_weight: float = 0.0, augment: bool = False,
 ) -> None:
     latest = latest_status(read_log(cfg))
     plan = build_plan(cfg, seeds=seeds)
     counts = {"done": 0, "running": 0, "failed": 0, "pending": 0}
     print(f"{'run_id':40s} {'status':10s} {'eval_wer':>10s} {'elapsed_s':>10s}")
     for model, variant, minutes, seed in plan:
-        rid = run_id(model, variant, minutes, seed, replay_ratio, lr, encoder_bottom_n, rank)
+        rid = run_id(model, variant, minutes, seed, replay_ratio, lr, encoder_bottom_n, rank, kd_weight, augment)
         row = latest.get(rid)
         status = row["status"] if row else "pending"
         counts[status] = counts.get(status, 0) + 1
@@ -567,6 +592,15 @@ def main():
         "(no LoRA involved). Non-default values get a '-rankN' run_id "
         "suffix so they can't collide with the default's rows.",
     )
+    ap.add_argument(
+        "--kd-weight", type=float, default=0.0,
+        help="token KD from the frozen base model (train_lora_encoder.py --kd-weight); "
+        "non-zero values get a '-kdN' run_id suffix",
+    )
+    ap.add_argument(
+        "--augment", action="store_true",
+        help="speed/gain/noise augmentation of training clips; adds an '-aug' run_id suffix",
+    )
     args = ap.parse_args()
     cfg = SWEEPS[args.experiment]
     batch_sizes = batch_size_ladder(args.batch_size)
@@ -579,7 +613,7 @@ def main():
     rank = args.rank
 
     if args.status:
-        print_status(cfg, seeds, replay_ratio, lr, encoder_bottom_n, rank)
+        print_status(cfg, seeds, replay_ratio, lr, encoder_bottom_n, rank, args.kd_weight, args.augment)
         return
 
     if not cfg.train_manifest.exists():
@@ -592,12 +626,12 @@ def main():
 
     if args.dry_run:
         for model, variant, minutes, seed in plan:
-            print(" ", run_id(model, variant, minutes, seed, replay_ratio, lr, encoder_bottom_n, rank))
+            print(" ", run_id(model, variant, minutes, seed, replay_ratio, lr, encoder_bottom_n, rank, args.kd_weight, args.augment))
         return
 
     latest = latest_status(read_log(cfg))
     for model, variant, minutes, seed in plan:
-        rid = run_id(model, variant, minutes, seed, replay_ratio, lr, encoder_bottom_n, rank)
+        rid = run_id(model, variant, minutes, seed, replay_ratio, lr, encoder_bottom_n, rank, args.kd_weight, args.augment)
         if latest.get(rid, {}).get("status") == "done":
             print(f"skip {rid} (already done)")
             continue
@@ -612,7 +646,7 @@ def main():
             })
             code, elapsed, summary_path, log_file = run_one(
                 cfg, model, variant, minutes, seed, replay_ratio, lr, batch_size,
-                args.no_gradient_checkpointing, encoder_bottom_n, rank,
+                args.no_gradient_checkpointing, encoder_bottom_n, rank, args.kd_weight, args.augment,
             )
             if code == 0 and summary_path.exists():
                 summary = json.loads(summary_path.read_text())

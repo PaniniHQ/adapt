@@ -53,6 +53,7 @@ LORA_CHECKPOINT_ROOT = REPO_ROOT / "lora_runs/voice_lora"
 FULL_CHECKPOINT_ROOT = REPO_ROOT / "lora_runs/voice_full"
 BOTTOM_FULL_CHECKPOINT_ROOT = REPO_ROOT / "lora_runs/voice_bottom_full"
 CLONE30S_CHECKPOINT_ROOT = REPO_ROOT / "lora_runs/voice_bottom_full_clone30s"
+VOICE2_CHECKPOINT_ROOT = REPO_ROOT / "lora_runs/moonshine_voice2"
 LORA_MODELS = ["tiny", "medium"]
 LORA_VARIANTS = ["decoder", "decoder_encoder", "encoder_bottom"]
 LORA_LR = 5e-5
@@ -132,6 +133,20 @@ EXTRA_RUNS = [
 ]
 
 
+# Round 2 (run_sweep.py --experiment voice2): Whistle's round-2 voice recipe ported back -- the best
+# encoder_bottom_full settings per model (tiny n=6, medium n=5, lr 2e-5, rr0) plus token KD from the
+# frozen base model (0.5) and/or waveform augmentation.
+VOICE2_ARMS = [
+    # (model, encoder_bottom_n, kd_weight, augment, seeds)
+    ("tiny", 6, 0.5, False, SEEDS),
+    ("tiny", 6, 0.0, True, SEEDS),
+    ("tiny", 6, 0.5, True, SEEDS),
+    ("medium", 5, 0.5, True, SEEDS),
+    ("medium", 5, 0.5, False, [0]),
+    ("medium", 5, 0.0, True, [0]),
+]
+
+
 def checkpoint_runs():
     """Yield (model, variant, run_id, checkpoint_root, encoder_bottom_n, rank)
     for every trained checkpoint this eval covers."""
@@ -158,6 +173,10 @@ def checkpoint_runs():
         )
         yield "medium", "encoder_bottom_full", rid, BOTTOM_FULL_CHECKPOINT_ROOT, MEDIUM_BOTTOM_FULL_N, RANK
     yield from EXTRA_RUNS
+    for model, n, kd, aug, seeds in VOICE2_ARMS:
+        for seed in seeds:
+            rid = sweep_run_id(model, "encoder_bottom_full", None, seed, REPLAY_RATIO, BOTTOM_FULL_LR, n, RANK, kd, aug)
+            yield model, "encoder_bottom_full", rid, VOICE2_CHECKPOINT_ROOT, n, RANK
 
 
 def read_results() -> dict:

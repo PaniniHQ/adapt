@@ -63,11 +63,16 @@ case "$cmd" in
         # get destroyed with the instance.
         mkdir -p experiments/results
         for f in voice_lora_log.jsonl voice_full_log.jsonl voice_bottom_full_log.jsonl \
-                 eval_voice_vs_domain.json \
+                 moonshine_voice2_log.jsonl eval_voice_vs_domain.json \
                  plot_voice_lora.png plot_voice_full.png plot_voice_bottom_full.png; do
             rsync -az --info=progress2 -e "ssh $SSH_OPTS" \
                 "$REMOTE:$REMOTE_DIR/experiments/results/$f" "experiments/results/$f" || true
         done
+        # round 2: per-run summaries and logs only (adapters stay remote)
+        mkdir -p lora_runs/moonshine_voice2
+        rsync -az --info=progress2 -e "ssh $SSH_OPTS" --include='*/' --include='summary.json' \
+            --include='run.log' --include='eval*.json' --exclude='*' \
+            "$REMOTE:$REMOTE_DIR/lora_runs/moonshine_voice2/" lora_runs/moonshine_voice2/ || true
         ;;
     pull-agent-instructions)
         # experiments/run_agent_instructions.py's results log + tuned

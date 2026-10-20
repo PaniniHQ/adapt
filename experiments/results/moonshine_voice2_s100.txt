@@ -1,0 +1,14 @@
+tiny aug s0 100 0.6975 38.72
+tiny kd0.5-aug s0 100 0.7478 37.58
+tiny plain s0 100 0.6964 37.02
+tiny aug s1 100 0.6982 35.6
+tiny kd0.5-aug s1 100 0.7498 37.3
+tiny plain s1 100 0.6965 37.3
+tiny aug s2 100 0.6997 37.68
+tiny kd0.5-aug s2 100 0.7499 38.62
+tiny plain s2 100 0.696 36.92
+medium aug s0 100 0.4229 15.86
+medium kd0.5-aug s0 100 0.4338 15.3
+FIXDONE
+
+[exited with code 0]
