@@ -1,9 +1,5 @@
 # Data-scaling x LoRA-variant sweep
 
-Full writeup of this sweep, the training-recipe defect found partway
-through, and the agent_instructions domain-match follow-up:
-[The Replay Effect]().
-
 Answers two questions at once, using the synthetic (voice-cloned) training
 data from `data/synthetic/`:
 
@@ -22,8 +18,7 @@ speech, not memorization of the clone's own voice/style.
 one per experiment, plus `vast_setup.sh`/`vast_sync.sh` for the rented-GPU
 path). Everything each one produces — JSONL logs, JSON summaries, plots —
 lands in `experiments/results/`, one flat directory rather than scattered
-alongside the code that generated it. Curated findings belong here and in
-[The Replay Effect](); raw
+alongside the code that generated it. Curated findings belong here; raw
 `results/` files are for re-deriving those, not for reading directly.
 
 **Scope (v1, done):** tiny model only, `decoder` + `decoder_encoder`

@@ -118,8 +118,7 @@ speaker doesn't hold WER on that speaker, even at one layer dropped:
 
 Size and speed gains are small: 0.53 MB per layer, end-to-end CPU RTF ≤2%
 faster. Encoder-output distillation (`--feat-kd-weight`) is the only loss
-that doesn't overfit. Full table: `README.org` ("Whistle encoder pruning")
-and §19 of the Voice vs. Domain report.
+that doesn't overfit. Full table: `README.org` ("Whistle encoder pruning").
 
 ## Shrinking the vocabulary side: 11.2 MB at base WER
 
@@ -141,7 +140,7 @@ with token distillation from the published model:
 
 Decoder-only training can't recover these shrinks; training the whole model
 (or LoRA everywhere) can. Single seed each. Full table: `README.org`
-("Whistle vocabulary-side shrink") and §20 of the Voice vs. Domain report.
+("Whistle vocabulary-side shrink").
 Probes: `uv run --project whistle whistle/shrink.py rank`, then `... run`;
 training: `run_sweep.py --sweep shrink` on the remote.
 
@@ -164,4 +163,4 @@ teacher. "Splice" overwrites a `.cact`'s encoder-layer 0-2 records with
 the voice model's records (`splice.py`, record index aligned, no
 training); results in `experiments/results/eval_whistle_splice.json`. whisper-small
 pseudo-labels did as well as real transcripts. Details: `README.org`
-("Whistle round 2") and §21 of the report.
+("Whistle round 2").

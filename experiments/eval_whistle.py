@@ -115,7 +115,7 @@ def score():
         models[f"whisper-{whisper_name}"] = {s: cached(f"whisper-{whisper_name}", s, fn) for s in SETS}
 
     # custom_agent_instructions' fixed 100-clip held-out split, the
-    # "agent5min" set the Voice vs. Domain report's tuned models are scored on
+    # "agent5min" set the fine-tuned models are scored on
     eval5min = [json.loads(l)["audio"] for l in (RECORDINGS / "custom_agent_instructions/eval5min.jsonl").read_text().splitlines()]
     agent_audio = [r["audio"] for r in load_rows("custom_agent_instructions")]
     eval5min_idx = [agent_audio.index(a) for a in eval5min]

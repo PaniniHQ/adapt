@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Round 1 of the Whistle acoustic-adaptation experiment: the Voice vs.
-Domain isolation design (§12/§13) applied to Whistle. Train on ~20 min of
+"""Round 1 of the Whistle acoustic-adaptation experiment: the voice-vs-
+domain isolation design applied to Whistle. Train on ~20 min of
 the speaker's real `news` recordings, score on `mixed` and
 `agent_eval5min` -- registers with no vocabulary overlap with training, so
 any gain is voice/acoustic transfer, not domain vocabulary.

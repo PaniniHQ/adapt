@@ -78,22 +78,13 @@ explores such personalizations using Moonshine models.
    ~moonshine-voice lora --export --model lora_runs/.../adapted --output-dir ...~
    directly, it needs no changes to pick up encoder weights.
 
-   *OOM on this machine's 6 GiB GTX 1060*: touching the encoder means
-   gradients must backprop through the whole rest of the network (frozen or
-   not — autograd still has to hold those activations), which is much more
-   memory-hungry than decoder-only and used to OOM at the default
-   batch-size 8 (see the ~batch-size 2~ workarounds in the results below).
+   *Memory*: touching the encoder means backprop runs through the whole
+   network, which used to OOM a 6 GiB GTX 1060 at the default batch-size 8
+   (see the ~batch-size 2~ workarounds in the results below).
    ~train_lora_encoder.py~ now enables gradient checkpointing by default
-   (Moonshine's encoder/decoder layers already inherit transformers'
-   ~GradientCheckpointingLayer~, so this needed no changes to the model —
-   just calling ~model.gradient_checkpointing_enable()~ before training,
-   and it's a no-op automatically during ~--eval~'s ~generate()~ calls
-   since checkpointing only engages in ~model.train()~ mode). Confirmed
-   correct on CPU across all three variants (loss backward reaches every
-   adapter parameter; ~generate()~ still works post-training) — see
-   ~experiments/README.md~ for the from-OOM-to-working writeup and whether
-   it let batch-size 8 fit on GPU. Pass ~--no-gradient-checkpointing~ to
-   turn it off (faster per-step, more memory) if you're on a bigger GPU.
+   (no-op during ~--eval~'s ~generate()~). Pass
+   ~--no-gradient-checkpointing~ to turn it off on a bigger GPU. See
+   ~experiments/README.md~ for details.
 5. ~android/~ has a minimal Android demo app ("Adapt") that runs a fine-tuned
    model live on-device: tap to record, see partial transcripts as you speak,
    and keep the audio + transcript of each session for playback. Models are
@@ -132,9 +123,8 @@ weights (e.g. an untied LM head) as separate tensors. WER/MER/WIL below are
 computed with OpenAI's Whisper-paper =EnglishTextNormalizer= (lowercases,
 strips punctuation, expands contractions/titles, standardizes number
 formatting) before scoring, the same normalizer =moonshine_voice.lora='s
-~corpus_wer()~ uses for its ~--eval~ WER during fine-tuning — so these numbers
-are directly comparable to LoRA training/eval output, unlike the older
-bare-punctuation-strip numbers this table used to report:
+~corpus_wer()~ uses for its ~--eval~ WER during fine-tuning, so these numbers
+are directly comparable to LoRA training/eval output:
 
 |------------------+---------+--------+--------+--------+--------+-----+-----+-----+------|
 | Model            | Size    | Params |    WER |    MER |    WIL | Sub | Del | Ins | Hits |
@@ -211,8 +201,9 @@ are in =experiments/results/eval_whistle.json=. WER %:
 
 ** Whistle fine-tuning: acoustic adaptation
 
-=whistle/= (its own uv project, JAX; see =whistle/README.md=) applies the
-Voice vs. Domain isolation design to Whistle:
+=whistle/= (its own uv project, JAX; see =whistle/README.md=) tests whether
+fine-tuning adapts to the voice rather than the vocabulary: train on one
+register, score on others with no shared vocabulary.
 - *Train on:* ~17 min of real =news= recordings.
 - *Score on:* =mixed= and =agent5min=, registers with no vocabulary overlap
   with training.
@@ -245,8 +236,7 @@ over 3 seeds):
   5e-5, replay 0.5 and =full= are all within noise of the whole-encoder row.
 - Full results, plus what the recipe is probably still missing (checkpoint
   selection on a news-only dev set, 30–60 epochs with no augmentation, and
-  depth), are in §18 of [[][Voice vs. Domain]]. Raw numbers are in
-  =experiments/results/eval_whistle_finetune.json=.
+  depth). Raw numbers are in =experiments/results/eval_whistle_finetune.json=.
 
 ** Whistle encoder pruning for one speaker (negative result)
 
@@ -300,7 +290,7 @@ distillation), single seed:
 - Raw numbers: =experiments/results/eval_whistle_prune.json=,
   =whistle_prune_log.jsonl=, =whistle_prune_speed.json= (CPU, 8 cores,
   median of 3 rounds) and =lora_runs/whistle_prune_probe/= (no-training
-  probes). Details are in §19 of [[][Voice vs. Domain]].
+  probes).
 
 ** Whistle round 2: voice that transfers, and small + voice
 
@@ -346,7 +336,7 @@ WER %, mean ± sd over seeds (n):
   records into another fine-tuned =.cact= (no training) gives the best
   Whistle numbers so far: 32.4 / 16.9 at full size.
 - Raw: =experiments/results/whistle_voice2_log.jsonl=,
-  =eval_whistle_voice2.json=, =eval_whistle_splice.json=; report §21.
+  =eval_whistle_voice2.json=, =eval_whistle_splice.json=.
 
 ** Moonshine round 2: Whistle's KD + augmentation recipe (negative result)
 
@@ -390,7 +380,7 @@ WER %, =eval_voice_vs_domain.py=, mean ± sd over seeds (n):
   and speed perturbation distorts the speaker cues being learned.
 - Moonshine voice training stays at round 1 (plain CE, early stop).
 - Raw: =results/moonshine_voice2_log.jsonl=, =eval_voice_vs_domain.json=
-  (=-kd0.5= / =-aug= run ids); report §22.
+  (=-kd0.5= / =-aug= run ids).
 
 ** Whistle vocabulary-side shrink for one user
 
@@ -451,7 +441,7 @@ WER %, single seed (instruction/question are only 12/16 clips):
   model, two decoder layers fewer, decodes 21% faster (0.049, 1.12×).
 - Raw numbers: =experiments/results/eval_whistle_shrink.json=,
   =eval_whistle_shrink_probe.json=, =whistle_shrink_log.jsonl=,
-  =whistle_shrink_speed.json=. Details are in §20 of [[][Voice vs. Domain]].
+  =whistle_shrink_speed.json=.
 
 ** Preliminary decoder-only vs. decoder+encoder LoRA result (medium-streaming)
 
@@ -494,6 +484,5 @@ Unlike medium, decoder-only beat decoder+encoder here — tiny's small
 capacity likely leaves less room for the encoder-side adapter to help
 without needing more data/steps than this 69-clip set gives it.
 
-Exported+quantized models (=android/README.md= file layout) are at
-=lora_runs/lepisma-en-in-tiny-{decoder,encoder}/exported/= and copied to
-=~/Desktop/adapt-tiny-en-in-{decoder,encoder}-lora/=.
+Exported+quantized models (=android/README.md= file layout) land in
+=lora_runs/lepisma-en-in-tiny-{decoder,encoder}/exported/=.

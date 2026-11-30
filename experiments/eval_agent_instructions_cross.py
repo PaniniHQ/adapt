@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Do §09's agent_instructions-domain-matched adapters (run_agent_instructions.py,
+"""Do the agent_instructions-domain-matched adapters (run_agent_instructions.py,
 lora_runs/agent_instructions/) forget the speaker's other registers, or do they
 generalize back to them?
 
-§08 already showed cross-domain transfer failing in one direction (adapters
+Earlier runs already showed cross-domain transfer failing in one direction (adapters
 trained on conversational/news audio barely help on agent_instructions).
 This checks the other direction: does training narrowly on agent_instructions
-data regress WER on the conversational ("mixed") set the main sweep (§01-07)
-was tuned against, and on the instruction/question sets §08 used? If it does,
+data regress WER on the conversational ("mixed") set the main sweep
+was tuned against, and on the instruction/question sets used there? If it does,
 domain-matched training bought a narrow win, not a genuinely voice-tuned
 model. If it doesn't, these adapters may already be closer to "tuned to this
 speaker" than "tuned to this vocabulary."

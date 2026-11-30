@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Speaker/acoustic fine-tuning for Cactus Compute's Whistle ASR model, with
 selectable training sites -- the Whistle counterpart of the repo root's
-train_lora_encoder.py (Moonshine), carrying over what the Voice vs. Domain
-sweep learned there:
+train_lora_encoder.py (Moonshine), carrying over what the Moonshine
+sweeps learned there:
 
 - --variant picks *where* the model is allowed to change:
     decoder_lora         LoRA on decoder self-attention only (negative
@@ -44,7 +44,7 @@ sweep learned there:
   decays or drifts toward zero instead of toward the pretrained model.
 - Checkpoint selection is on in-domain dev loss alone. Moonshine's packaged
   loop selected on in_domain + general loss, which made a third of its runs
-  discard every trained checkpoint (Voice vs. Domain §06-§08); general
+  discard every trained checkpoint; general
   (replay) dev loss is still measured and logged here, just not used to pick.
 - Same step accounting / defaults as experiments/run_sweep.py's Moonshine
   runs: 3-minute dev tail (--dev-hours 0.05), --max-steps 1500,
